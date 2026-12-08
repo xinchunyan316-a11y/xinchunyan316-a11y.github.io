@@ -1,0 +1,65 @@
+/* The main website supplies the cover; the console experience stays intact. */
+html.embed {
+  --bg: #faf9f6;
+  --ink: #171717;
+  --ink2: #8b7bb2;
+  background: transparent;
+}
+html.embed body {
+  background: transparent;
+}
+html.embed body::before {
+  display: none;
+}
+html.embed .home,
+html.embed .opening-splash {
+  display: none !important;
+}
+html.embed .loading {
+  background: #faf9f6;
+  color: #171717;
+}
+html.embed #gl {
+  top: var(--embed-top-space, 0px);
+  height: var(--base-vh, 100svh);
+}
+/* Let the discs use the full directory frame without clipping at one viewport. */
+html.embed .disc-loop {
+  height: 100%;
+}
+html.embed .track {
+  height: var(--track-height, 440vh);
+}
+html.embed .scrollcue {
+  top: calc(var(--embed-top-space, 0px) + var(--base-vh, 100svh) - 82px);
+  bottom: auto;
+}
+@media (max-width: 700px) {
+  html.embed .scrollcue {
+    top: calc(var(--embed-top-space, 0px) + var(--base-vh, 100svh) - 150px);
+  }
+}
+html.embed .text-editor-open { display: none; }
+html.embed .text-editor {
+  top: var(--embed-top-space, 0px);
+  height: var(--base-vh, 100svh);
+  bottom: auto;
+}
+html.embed .text-editor-panel {
+  max-height: calc(var(--base-vh, 100svh) - 50px);
+}
+
+/* The separate pixel site keeps the console interaction on its dark canvas. */
+html.embed.pixel-embed {
+  --bg: #171717;
+  --ink: #f7f7f5;
+  --ink2: #f344a2;
+}
+html.embed.pixel-embed .loading {
+  background: #171717;
+  color: #f7f7f5;
+}
+html.embed.pixel-embed .fallback nav a {
+  background: #171717;
+  color: #f7f7f5;
+}

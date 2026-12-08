@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="蚂蚁摄影作品集，按图片文件名顺序展示。">
+  <title>蚂蚁摄影作品集 02</title>
+  <link rel="stylesheet" href="portfolio.css?v=5">
+  <link rel="stylesheet" href="pixel-project.css?v=1">
+  <script>if (new URLSearchParams(location.search).get('from') === 'pixel') document.documentElement.classList.add('pixel-project');</script>
+</head>
+<body>
+  <header class="gallery-head">
+    <nav class="gallery-nav" aria-label="页面导航">
+      <a class="back-link" href="index.html">返回首页</a>
+      <p class="gallery-kicker">ANT PHOTOGRAPHY</p>
+    </nav>
+  </header>
+  <main>
+    <ol class="gallery-list" aria-label="摄影作品，按文件名顺序排列">
+      <li class="gallery-item"><img src="assets/portfolio-2/1.png?v=1" alt="作品图片 1" width="2200" height="1779" loading="eager" fetchpriority="high" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/2-revised.png?v=1" alt="叮咚买菜项目设计目标与体验框架" width="5760" height="11715" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/3.png?v=1" alt="作品图片 3" width="2200" height="3329" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/4.png?v=1" alt="作品图片 4" width="2200" height="4656" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/5.png?v=1" alt="作品图片 5" width="2200" height="3686" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/6.png?v=1" alt="作品图片 6" width="2200" height="5833" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/7.png?v=1" alt="作品图片 7" width="2200" height="5269" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/8.png?v=1" alt="作品图片 8" width="2200" height="4232" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/9.png?v=1" alt="作品图片 9" width="2200" height="1864" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/10.png?v=1" alt="作品图片 10" width="2200" height="4424" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/12.png?v=1" alt="作品图片 12" width="2200" height="2925" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/13.png?v=1" alt="作品图片 13" width="2200" height="3934" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio-2/14.png?v=1" alt="作品图片 14" width="2200" height="6818" loading="lazy" decoding="async"></li>
+    </ol>
+  </main>
+  <footer class="gallery-foot"><a class="back-link" href="index.html">返回首页</a></footer>
+  <script src="portfolio-preview.js?v=1"></script>
+<script>
+  const from = new URLSearchParams(location.search).get('from');
+  const returnTo = window !== window.top ? 'index.html?embed=1' : from === 'pixel' ? '../pixel.html#home' : from ? '../index.html#directory' : null;
+  if (returnTo) document.querySelectorAll('.back-link').forEach(link => { link.href = returnTo; });
+</script></body>
+</html>
+
+

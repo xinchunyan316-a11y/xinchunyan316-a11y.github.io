@@ -1,0 +1,95 @@
+/* The opening cover is intentionally separate from the console's paper theme. */
+.opening-splash {
+  background: #fff;
+  color: #111;
+}
+.opening-splash-index { color: #111; text-shadow: none; }
+.opening-splash-orbit { border-color: rgba(0, 0, 0, .32); }
+.opening-splash-orbit::before { border-color: rgba(0, 0, 0, .16); }
+.opening-splash-orbit::after { border-color: rgba(0, 0, 0, .3); background: radial-gradient(circle, #fff 0 13px, #ee62ad 14px 17px, #75b829 18px 22px, transparent 23px); }
+.opening-splash-orbit i { border-color: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .2); }
+.opening-splash-orbit i:nth-child(1) { background: #ec55a8; }
+.opening-splash-orbit i:nth-child(2) { background: #159de1; }
+.opening-splash-orbit i:nth-child(3) { background: #8bc02d; }
+.opening-splash-orbit b { background: #fff; box-shadow: 0 0 0 7px #ef8bc5; }
+.opening-splash-progress { background: #e9e9e9; }
+.opening-splash-progress i { background: #e84ba7; box-shadow: none; }
+
+.home { background: #fff; color: #111; }
+.home-pattern { background: #fff; }
+.home-nav { color: #151515; font: 800 11px/1.4 Inter, sans-serif; letter-spacing: .13em; }
+.home-nav b { color: #77a915; }
+.home-logo { color: #111; }
+.home-logo i { display: none; }
+.home-layout {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: min(1440px, 100%);
+  min-height: 0;
+  padding: 0 24px;
+}
+.home-poster { position: relative; width: min(100%, 1200px); height: clamp(265px, 36vw, 470px); }
+.home-doodles { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+.home-playful-title {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  color: #050505;
+  font: 900 clamp(52px, 8.2vw, 124px)/1.18 "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: -.085em;
+}
+.home-playful-title span { display: inline-block; transform-origin: 50% 65%; }
+.home-playful-title span:nth-child(1) { transform: translateY(12px) rotate(-10deg); }
+.home-playful-title span:nth-child(2) { transform: translateY(-5px) rotate(7deg); }
+.home-playful-title span:nth-child(3) { transform: translateY(10px) rotate(-7deg); }
+.home-playful-title span:nth-child(4) { transform: translateY(-12px) rotate(9deg); }
+.home-playful-title span:nth-child(5) { transform: translateY(10px) rotate(-6deg); }
+.home-playful-title span:nth-child(6) { transform: translateY(-7px) rotate(5deg); }
+.home-playful-title span:nth-child(7) { transform: translateY(10px) rotate(-4deg); }
+.home-playful-title span:nth-child(8) { transform: translateY(-2px) rotate(7deg); }
+.home-action { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; margin-top: -16px; text-align: center; }
+.home-action p { margin: 0; color: #343434; font: 700 14px/1.4 Inter, "Microsoft YaHei", sans-serif; letter-spacing: .19em; }
+.home-enter {
+  gap: 14px;
+  border: 2px solid #111;
+  border-radius: 999px;
+  padding: 8px 9px 8px 21px;
+  background: #fff;
+  color: #111;
+  font: 800 14px/1.2 Inter, "Microsoft YaHei", sans-serif;
+  letter-spacing: .04em;
+  box-shadow: 5px 5px 0 #eb58ad;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.home-enter:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #eb58ad; }
+.home-enter:focus-visible { outline: 3px solid #078ed5; outline-offset: 5px; }
+.home-enter i { width: 30px; height: 30px; border-radius: 50%; background: #159de1; color: #fff; font: normal 22px/1 Inter, sans-serif; }
+.home-foot { color: #4a4a4a; font: 800 10px/1.4 Inter, sans-serif; letter-spacing: .18em; }
+.home-foot i { background: #e84ba7; }
+@media (max-width: 900px) {
+  .home-poster { height: clamp(240px, 37vw, 340px); }
+  .home-playful-title { font-size: clamp(50px, 8.2vw, 76px); }
+  .home-action { margin-top: -8px; }
+}
+@media (max-width: 700px) and (orientation: landscape), (max-height: 620px) and (orientation: landscape) {
+  .home-nav { padding-block: 15px; }
+  .home-poster { height: min(58vh, 270px); }
+  .home-playful-title { font-size: clamp(40px, 8vw, 68px); }
+  .home-action { gap: 8px; margin-top: -8px; }
+  .home-action p { font-size: 11px; }
+  .home-foot { padding-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-playful-title span { transition: none; }
+}

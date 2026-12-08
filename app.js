@@ -1,0 +1,391 @@
+const directoryFrame = document.querySelector('.directory-frame');
+if (directoryFrame) {
+  const directoryUrl = new URL(directoryFrame.dataset.src, location.href);
+  const baseHeight = window.innerHeight;
+  const discWidth = Math.min(500, Math.max(130, window.innerWidth * 0.35));
+  const orbitRadius = Math.min(window.innerWidth * 0.5, Math.max(baseHeight * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
+  const breathingSpace = window.innerWidth > 700 ? Math.round(Math.min(180, baseHeight * 0.16)) : 0;
+  const orbitClearance = window.innerWidth > 700 ? Math.round(Math.min(96, baseHeight * 0.09)) : 0;
+  const topSpace = window.innerWidth > 700
+    ? Math.max(0, Math.ceil(orbitRadius * Math.SQRT1_2 + discWidth * 0.5 - baseHeight * 0.5 + 24)) + breathingSpace + orbitClearance
+    : 0;
+  // The last disc can reach the bottom of the orbit before leaving the frame.
+  const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
+  const directoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
+  const closedHeight = window.innerWidth > 700
+    ? Math.max(baseHeight, Math.min(directoryHeight - 280, baseHeight + 150))
+    : Math.max(680, Math.min(directoryHeight - 60, baseHeight));
+  const closedOffset = Math.min(Math.max(0, topSpace - 120), Math.max(0, directoryHeight - closedHeight));
+  const directorySection = directoryFrame.parentElement;
+  directorySection.style.setProperty('--directory-height', `${directoryHeight}px`);
+  directorySection.style.setProperty('--directory-open-height', `${directoryHeight}px`);
+  directorySection.style.setProperty('--directory-closed-height', `${closedHeight}px`);
+  directorySection.style.setProperty('--directory-closed-shift', `${-closedOffset}px`);
+  let waitingForNextUpWheel = false;
+  let lastReturnWheelAt = -Infinity;
+  const setDirectoryOpen = (open) => {
+    directorySection.classList.toggle('is-open', open);
+    if (!open) waitingForNextUpWheel = false;
+  };
+  const scrollParentBy = (distance) => {
+    const previous = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollBy(0, distance);
+    document.documentElement.style.scrollBehavior = previous;
+  };
+  directoryUrl.searchParams.set('vh', Math.round(baseHeight));
+  directoryUrl.searchParams.set('vw', Math.round(window.innerWidth));
+  directoryUrl.searchParams.set('pad', topSpace);
+  directoryUrl.searchParams.set('3d', '1');
+  const portfolioTransition = createPortfolioTransition(directoryFrame);
+  window.addEventListener('message', (event) => {
+    if (portfolioTransition.previewReady(event)) return;
+    if (event.source !== directoryFrame.contentWindow) return;
+    if (event.data?.type === 'directory-state') {
+      setDirectoryOpen(event.data.open === true);
+      return;
+    }
+    if (event.data?.type === 'portfolio-warmup') {
+      portfolioTransition.prepare(event.data.entryKey);
+      return;
+    }
+    if (event.data?.type === 'portfolio-screen-ready') {
+      portfolioTransition.screenReady(event.data);
+      return;
+    }
+    if (event.data?.type === 'portfolio-navigate') {
+      const page = { gallery: 'portfolio.html', 'gallery-2': 'portfolio-2.html', 'gallery-3': 'portfolio-3.html' }[event.data.entryKey];
+      if (!page) return;
+      const destination = new URL(`nintendo-3ds-website/${page}`, location.href);
+      destination.searchParams.set('from', 'site');
+      location.assign(destination.href);
+      return;
+    }
+    if (event.data?.type === 'directory-up-wheel') {
+      const delta = Number(event.data.delta);
+      if (!Number.isFinite(delta) || delta >= 0) return;
+      const checkpoint = window.innerHeight * 0.52;
+      const consoleCenter = directoryFrame.getBoundingClientRect().top + topSpace + baseHeight * 0.5;
+      if (consoleCenter < checkpoint - 5) {
+        scrollParentBy(Math.max(delta, consoleCenter - checkpoint));
+        waitingForNextUpWheel = true;
+        lastReturnWheelAt = performance.now();
+      } else {
+        if (waitingForNextUpWheel && performance.now() - lastReturnWheelAt < 400) {
+          lastReturnWheelAt = performance.now();
+          return;
+        }
+        const returningFromContact = waitingForNextUpWheel;
+        waitingForNextUpWheel = false;
+        event.source.postMessage({
+          type: 'directory-up-action',
+          mode: returningFromContact || event.data.side === 'console' ? 'close' : 'orbit',
+          delta,
+        }, '*');
+      }
+      return;
+    }
+    if (event.data?.type !== 'directory-wheel') return;
+    const delta = Number(event.data.delta);
+    if (!Number.isFinite(delta) || !delta) return;
+    const viewportHeight = window.innerHeight;
+    const consoleCenter = directoryFrame.getBoundingClientRect().top + topSpace + baseHeight * 0.5;
+    if (delta > 0 && consoleCenter <= viewportHeight * 0.62 && consoleCenter >= viewportHeight * 0.22) {
+      setDirectoryOpen(true);
+      event.source.postMessage({ type: 'directory-open' }, '*');
+      return;
+    }
+    const travel = delta > 0 && consoleCenter > viewportHeight * 0.5
+      ? Math.min(delta, consoleCenter - viewportHeight * 0.5)
+      : delta;
+    scrollParentBy(travel);
+  });
+  directoryFrame.src = directoryUrl.href;
+}
+
+function createPortfolioTransition(directoryFrame) {
+  const routes = {
+    gallery: 'portfolio.html',
+    'gallery-2': 'portfolio-2.html',
+    'gallery-3': 'portfolio-3.html',
+  };
+  const state = {
+    entryKey: '', page: null, root: null, ready: false, phase: 'idle',
+    screenAt: 0, zoomAt: 0, alignedAt: 0, sourceQuad: null, frameRect: null,
+  };
+  const duration = 1700;
+  const hold = 700;
+
+  const routeFor = (entryKey) => routes[entryKey]
+    ? new URL(`nintendo-3ds-website/${routes[entryKey]}`, location.href)
+    : null;
+  const navigate = () => {
+    if (state.phase === 'navigating') return;
+    state.phase = 'navigating';
+    const destination = routeFor(state.entryKey);
+    if (!destination) return;
+    destination.searchParams.set('from', 'site');
+    location.assign(destination.href);
+  };
+  const preventScroll = (event) => event.preventDefault();
+  const preventScrollKeys = (event) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) event.preventDefault();
+  };
+  const lockScroll = () => {
+    addEventListener('wheel', preventScroll, { passive: false, capture: true });
+    addEventListener('touchmove', preventScroll, { passive: false, capture: true });
+    addEventListener('keydown', preventScrollKeys, { capture: true });
+  };
+  const prepare = (entryKey) => {
+    const route = routeFor(entryKey);
+    if (!route || state.phase !== 'idle') return;
+    if (state.entryKey === entryKey && state.page) return;
+    state.root?.remove();
+    const root = document.createElement('div');
+    root.className = 'site-portfolio-transition';
+    root.setAttribute('aria-hidden', 'true');
+    const page = document.createElement('iframe');
+    page.title = '作品集页面转场';
+    page.tabIndex = -1;
+    page.style.width = `${window.innerWidth}px`;
+    page.style.height = `${window.innerHeight}px`;
+    root.append(page);
+    document.body.append(root);
+    state.entryKey = entryKey;
+    state.root = root;
+    state.page = page;
+    state.ready = false;
+    page.src = route.href;
+  };
+  const previewReady = (event) => {
+    if (!state.page || event.source !== state.page.contentWindow) return false;
+    if (event.data?.type !== 'portfolio-preview-ready') return true;
+    if (event.data.href === state.page.src) state.ready = true;
+    return true;
+  };
+  const screenReady = (data) => {
+    if (!routeFor(data.entryKey) || state.phase !== 'idle') return;
+    const quad = data.quad;
+    if (!Array.isArray(quad) || quad.length !== 4 || !quad.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) return;
+    prepare(data.entryKey);
+    state.sourceQuad = quad.map(({ x, y }) => ({ x, y }));
+    state.screenAt = performance.now();
+    state.phase = 'screen';
+    lockScroll();
+    requestAnimationFrame(tick);
+  };
+  const tick = (now) => {
+    if (state.phase === 'screen') {
+      if (now - state.screenAt > 11000) return navigate();
+      if (state.ready && now - state.screenAt >= hold) {
+        const rect = directoryFrame.getBoundingClientRect();
+        state.frameRect = { left: rect.left, top: rect.top };
+        state.zoomAt = now;
+        state.phase = 'zoom';
+        directoryFrame.parentElement.classList.add('is-transitioning');
+        directoryFrame.classList.add('is-transitioning');
+        state.root.classList.add('is-active');
+      }
+    }
+    if (state.phase === 'zoom') {
+      const width = window.innerWidth, height = window.innerHeight;
+      const progress = Math.min(1, (now - state.zoomAt) / duration);
+      const eased = progress * progress * (3 - 2 * progress);
+      const start = state.sourceQuad.map((point) => ({
+        x: point.x + state.frameRect.left,
+        y: point.y + state.frameRect.top,
+      }));
+      const viewport = [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }];
+      const target = start.map((point, i) => ({
+        x: point.x + (viewport[i].x - point.x) * eased,
+        y: point.y + (viewport[i].y - point.y) * eased,
+      }));
+      const pageMatrix = perspectiveMatrix(width, height, target);
+      const frameTarget = target.map((point) => ({ x: point.x - state.frameRect.left, y: point.y - state.frameRect.top }));
+      const frameMatrix = perspectiveMatrix(width, height, frameTarget, state.sourceQuad);
+      if (!pageMatrix || !frameMatrix) return navigate();
+      state.root.style.transform = progress < 1 ? pageMatrix : 'none';
+      directoryFrame.style.transform = progress === 0 ? 'none' : frameMatrix;
+      if (progress >= 1) {
+        directoryFrame.style.visibility = 'hidden';
+        state.phase = 'aligned';
+        state.alignedAt = now;
+      }
+    } else if (state.phase === 'aligned' && now - state.alignedAt >= 160) {
+      return navigate();
+    }
+    if (state.phase !== 'navigating') requestAnimationFrame(tick);
+  };
+  return { prepare, previewReady, screenReady };
+}
+
+function perspectiveMatrix(width, height, quad, sourceQuad = null) {
+  const source = sourceQuad
+    ? sourceQuad.map(({ x, y }) => [x, y])
+    : [[0, 0], [width, 0], [width, height], [0, height]];
+  const rows = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = source[i], { x, y } = quad[i];
+    rows.push([u, v, 1, 0, 0, 0, -x * u, -x * v, x]);
+    rows.push([0, 0, 0, u, v, 1, -y * u, -y * v, y]);
+  }
+  for (let col = 0; col < 8; col++) {
+    let pivot = col;
+    for (let row = col + 1; row < 8; row++) if (Math.abs(rows[row][col]) > Math.abs(rows[pivot][col])) pivot = row;
+    if (Math.abs(rows[pivot][col]) < 1e-8) return '';
+    [rows[col], rows[pivot]] = [rows[pivot], rows[col]];
+    const divisor = rows[col][col];
+    for (let k = col; k < 9; k++) rows[col][k] /= divisor;
+    for (let row = 0; row < 8; row++) if (row !== col) {
+      const factor = rows[row][col];
+      for (let k = col; k < 9; k++) rows[row][k] -= factor * rows[col][k];
+    }
+  }
+  const [a, b, c, d, e, f, g, h] = rows.map((row) => row[8]);
+  return `matrix3d(${a},${d},0,${g},${b},${e},0,${h},0,0,1,0,${c},${f},0,1)`;
+}
+const heroSection = document.getElementById('home');
+const directorySection = document.getElementById('directory');
+const contactSection = document.getElementById('contact');
+const reduceSectionMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const startPosterReveal = () => document.documentElement.classList.add('poster-ready');
+if (window.__siteLoaderFinished) startPosterReveal();
+else addEventListener('site-loader-finished', startPosterReveal, { once: true });
+if (!reduceSectionMotion && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('section-motion-ready');
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.closest('section')?.classList.add('is-entered');
+    });
+  }, { rootMargin: '0px 0px -32% 0px', threshold: 0.01 });
+  [directorySection?.querySelector('.directory-intro'), contactSection?.querySelector('h2')]
+    .filter(Boolean).forEach((target) => sectionObserver.observe(target));
+
+  const sectionResetObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const directoryHasPassed = entry.target === directorySection && entry.boundingClientRect.bottom < innerHeight * 0.3;
+      if (!entry.isIntersecting || directoryHasPassed) entry.target.classList.remove('is-entered');
+    });
+  }, { threshold: [0, 0.3] });
+  [directorySection, contactSection].filter(Boolean)
+    .forEach((section) => sectionResetObserver.observe(section));
+  const directoryIntro = directorySection?.querySelector('.directory-intro');
+  if (directoryIntro) {
+    const introResetObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) directorySection.classList.remove('is-entered');
+    });
+    introResetObserver.observe(directoryIntro);
+  }
+
+  if (heroSection) {
+    const heroEntranceObserver = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.01) document.documentElement.classList.remove('poster-ready');
+      else if (entry.intersectionRatio >= 0.6 && window.__siteLoaderFinished) startPosterReveal();
+    }, { threshold: [0, 0.01, 0.6] });
+    heroEntranceObserver.observe(heroSection);
+  }
+
+  if (heroSection) {
+    const handoff = directorySection?.querySelector('.directory-handoff');
+    const handoffIntro = directorySection?.querySelector('.directory-intro');
+    const handoffSvg = handoff?.querySelector('svg');
+    const handoffLine = handoff?.querySelector('.directory-handoff-line');
+    const handoffArrow = handoff?.querySelector('.directory-handoff-arrow');
+    let handoffLength = 0;
+    const placeHandoffArrow = (progress) => {
+      if (!handoffLine || !handoffArrow || !handoffLength) return;
+      const drawnLength = handoffLength * Math.max(0.001, progress);
+      const tip = handoffLine.getPointAtLength(drawnLength);
+      const nearby = handoffLine.getPointAtLength(drawnLength >= 12 ? drawnLength - 12 : Math.min(handoffLength, drawnLength + 12));
+      const tangentX = drawnLength >= 12 ? tip.x - nearby.x : nearby.x - tip.x;
+      const tangentY = drawnLength >= 12 ? tip.y - nearby.y : nearby.y - tip.y;
+      const tangentLength = Math.hypot(tangentX, tangentY) || 1;
+      const unitX = tangentX / tangentLength;
+      const unitY = tangentY / tangentLength;
+      const baseX = tip.x - unitX * 24;
+      const baseY = tip.y - unitY * 24;
+      const sideX = -unitY * 10;
+      const sideY = unitX * 10;
+      handoffArrow.setAttribute('d', `M ${baseX + sideX} ${baseY + sideY} L ${tip.x} ${tip.y} L ${baseX - sideX} ${baseY - sideY}`);
+    };
+    const layoutHandoff = () => {
+      if (!handoff || !handoffIntro || !handoffSvg || !handoffLine || !handoffArrow) return;
+      const width = handoff.clientWidth;
+      const startX = width < 700 ? width * 0.78 : width / 2;
+      const endX = Math.min(width - 20, handoffIntro.offsetLeft + handoffIntro.offsetWidth + (width < 700 ? 24 : 34));
+      const endY = Math.min(handoff.clientHeight - 18, handoffIntro.offsetTop + handoffIntro.offsetHeight * 0.55);
+      const controlX = endX + Math.min(110, Math.max(36, (startX - endX) * 0.42));
+      const controlY = 36;
+      handoffSvg.setAttribute('viewBox', `0 0 ${width} ${handoff.clientHeight}`);
+      handoffLine.setAttribute('d', `M ${startX} -8 C ${startX + 20} 46 ${controlX} ${controlY} ${endX} ${endY}`);
+      handoffLength = handoffLine.getTotalLength();
+      placeHandoffArrow(0);
+    };
+    layoutHandoff();
+    let scrollFrame = 0;
+    const updateHero = () => {
+      scrollFrame = 0;
+      const progress = Math.min(1, Math.max(0, -heroSection.getBoundingClientRect().top / (innerHeight * 0.72)));
+      heroSection.style.setProperty('--hero-shift', `${Math.round(progress * -48)}px`);
+      heroSection.style.setProperty('--hero-scale', (1 - progress * 0.055).toFixed(3));
+      heroSection.style.setProperty('--hero-opacity', (1 - progress * 0.88).toFixed(3));
+      if (directorySection) {
+        const directoryTop = directorySection.getBoundingClientRect().top;
+        const handoff = Math.min(1, Math.max(0, (innerHeight - directoryTop) / (innerHeight * 0.72)));
+        directorySection.style.setProperty('--handoff-offset', (1 - handoff).toFixed(3));
+        directorySection.style.setProperty('--handoff-arrow-opacity', Math.min(1, Math.max(0, (handoff - 0.12) / 0.14)).toFixed(3));
+        placeHandoffArrow(handoff);
+      }
+    };
+    const queueHeroUpdate = () => {
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(updateHero);
+    };
+    addEventListener('scroll', queueHeroUpdate, { passive: true });
+    addEventListener('resize', () => { layoutHandoff(); queueHeroUpdate(); }, { passive: true });
+    queueHeroUpdate();
+  }
+}
+
+async function copyContact(value) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* Local file pages may not grant clipboard access. */ }
+  const field = document.createElement('textarea');
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch { /* Fall back to selecting visible text. */ }
+  field.remove();
+  return copied;
+}
+
+document.querySelectorAll('.copy-contact').forEach(button => {
+  let resetTimer;
+  button.addEventListener('click', async () => {
+    const copied = await copyContact(button.dataset.copy);
+    if (!copied) {
+      const text = button.parentElement.querySelector('.contact-value');
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.title = '按 Ctrl+C 复制';
+    }
+    button.textContent = copied ? '已复制' : '已选中';
+    button.setAttribute('aria-label', copied ? '已复制' : '已选中，请按 Ctrl+C 复制');
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      button.textContent = '复制';
+      button.setAttribute('aria-label', button.dataset.copy.includes('@') ? '复制邮箱地址' : '复制电话号码');
+      button.removeAttribute('title');
+    }, 2200);
+  });
+});

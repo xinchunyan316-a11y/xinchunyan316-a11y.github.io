@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="蚂蚁摄影作品集，按图片文件名顺序展示。">
+  <title>蚂蚁摄影作品集</title>
+  <link rel="stylesheet" href="portfolio.css?v=5">
+  <link rel="stylesheet" href="pixel-project.css?v=1">
+  <script>if (new URLSearchParams(location.search).get('from') === 'pixel') document.documentElement.classList.add('pixel-project');</script>
+</head>
+<body>
+  <header class="gallery-head">
+    <nav class="gallery-nav" aria-label="页面导航">
+      <a class="back-link" href="index.html">返回首页</a>
+      <p class="gallery-kicker">ANT PHOTOGRAPHY</p>
+    </nav>
+  </header>
+  <main>
+    <ol class="gallery-list" aria-label="摄影作品，按文件名顺序排列">
+      <li class="gallery-item"><img src="assets/portfolio/4-1.png" alt="作品图片 4-1" width="2200" height="1242" loading="eager" fetchpriority="high" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/4-2.png" alt="作品图片 4-2" width="2200" height="1243" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/4-3.png" alt="作品图片 4-3" width="2200" height="4758" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/4-4.png" alt="作品图片 4-4" width="2200" height="488" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/5.png" alt="作品图片 5" width="2200" height="3342" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/6.png" alt="作品图片 6" width="2200" height="429" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/7.png" alt="作品图片 7" width="2133" height="12000" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/8.png" alt="作品图片 8" width="2200" height="429" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/9.png" alt="作品图片 9" width="2200" height="4855" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/10.png?v=2" alt="作品图片 10" width="2200" height="6514" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/11.png" alt="作品图片 11" width="2200" height="488" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/12.png" alt="作品图片 12" width="2200" height="3342" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/13.png" alt="作品图片 13" width="2200" height="429" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/14.png" alt="作品图片 14" width="2200" height="7215" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/15.png" alt="作品图片 15" width="2200" height="429" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/16.png" alt="作品图片 16" width="2200" height="4379" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/17-1.png" alt="作品图片 17-1" width="2200" height="488" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/17-2.png" alt="作品图片 17-2" width="2200" height="5404" loading="lazy" decoding="async"></li>
+      <li class="gallery-item"><img src="assets/portfolio/19.png" alt="作品图片 19" width="2200" height="3136" loading="lazy" decoding="async"></li>
+    </ol>
+  </main>
+  <footer class="gallery-foot"><a class="back-link" href="index.html">返回首页</a></footer>
+  <script src="portfolio-preview.js?v=1"></script>
+<script>
+  const from = new URLSearchParams(location.search).get('from');
+  const returnTo = window !== window.top ? 'index.html?embed=1' : from === 'pixel' ? '../pixel.html#home' : from ? '../index.html#directory' : null;
+  if (returnTo) document.querySelectorAll('.back-link').forEach(link => { link.href = returnTo; });
+</script></body>
+</html>
+
+

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" fill="none" aria-hidden="true">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M222 117 207 78l38 17 17-38 17 41 42-17-23 41-76-5Z" stroke="#ed4fae" stroke-width="8"/>
+    <path d="m231 109 23 4m18-41 6 22m14 11 18-12" stroke="#f79dcb" stroke-width="3"/>
+    <path d="M118 287c-17 25-41 40-67 45m97-38c-16 12-22 30-19 48m34-43c-11 18-7 39 11 55" stroke="#e64aa5" stroke-width="8"/>
+    <path d="M516 307c20 42 51 62 96 61 17 0 32-4 47-11" stroke="#078ed5" stroke-width="10"/>
+    <path d="M530 324c13 21 29 33 50 38" stroke="#5accf5" stroke-width="3"/>
+    <circle cx="151" cy="154" r="8" fill="#83bc23"/>
+    <circle cx="692" cy="360" r="6" fill="#009de8"/>
+    <path d="m702 92 3 11 11 3-11 3-3 11-3-11-11-3 11-3 3-11Zm433-55 4 15 15 4-15 4-4 15-4-15-15-4 15-4 4-15ZM49 375l4 15 15 4-15 4-4 15-4-15-15-4 15-4 4-15Z" fill="#76b11f"/>
+    <path d="m1089 75 2 7 7 2-7 2-2 7-2-7-7-2 7-2 2-7Zm-320 238 3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" fill="#a9cb59"/>
+    <g transform="rotate(12 985 377)">
+      <path d="M943 344h188v55H943v18l-91-46 91-46v19Z" stroke="#e84ba7" stroke-width="8"/>
+      <path d="M952 352h169v39H952m-88-20 67-33" stroke="#f6a1d0" stroke-width="3"/>
+      <text x="950" y="379" fill="#171717" stroke="none" font-family="Arial,sans-serif" font-size="18" font-weight="800">Graphic Designer</text>
+    </g>
+  </g>
+</svg>

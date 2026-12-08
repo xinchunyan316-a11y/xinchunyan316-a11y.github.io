@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=directory23">
+</head>
+<body>
+<div id="site-loader" role="status" aria-label="网站加载中"><div class="site-loader-frame"><div class="site-loader-screen"><span class="site-loader-percent" aria-hidden="true">000%</span><span class="site-loader-flash" aria-hidden="true"></span></div></div></div>
+<script>
+(() => {
+  const loader = document.getElementById('site-loader');
+  const startedAt = performance.now();
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  const openingSite = navigationType !== 'back_forward';
+  if (openingSite && location.hash && location.hash !== '#home') {
+    history.replaceState(history.state, '', location.pathname + location.search + '#home');
+  }
+  const showCover = () => {
+    if (!openingSite) return;
+    const previous = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    document.documentElement.style.scrollBehavior = previous;
+  };
+  showCover();
+  const dropLanyard = () => {
+    const card = document.getElementById('hero-lanyard');
+    if (!card || !card.classList.contains('is-awaiting-drop')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      card.classList.remove('is-awaiting-drop');
+      return;
+    }
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      card.classList.remove('is-awaiting-drop', 'is-dropping');
+      card.removeEventListener('animationend', onEnd);
+    };
+    const onEnd = (event) => { if (event.target === card) finish(); };
+    card.addEventListener('animationend', onEnd);
+    card.classList.add('is-dropping');
+    setTimeout(finish, 2000);
+  };
+  addEventListener('site-loader-finished', dropLanyard, { once: true });
+  const percent = loader.querySelector('.site-loader-percent');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let finished = false;
+  let flashing = false;
+  let pageReady = document.readyState === 'complete';
+  let frameId = 0;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    cancelAnimationFrame(frameId);
+    showCover();
+    loader.remove();
+    window.__siteLoaderFinished = true;
+    window.dispatchEvent(new Event('site-loader-finished'));
+  };
+  const flash = () => {
+    if (flashing || finished) return;
+    flashing = true;
+    cancelAnimationFrame(frameId);
+    percent.textContent = '100%';
+    if (reducedMotion) { finish(); return; }
+    loader.classList.add('is-flashing');
+    setTimeout(() => loader.classList.add('is-revealing'), 680);
+    setTimeout(finish, 1300);
+  };
+  const maybeFlash = () => {
+    if (pageReady && performance.now() - startedAt >= 3200) flash();
+  };
+  const updatePercent = (now) => {
+    if (flashing || finished) return;
+    const progress = Math.min(100, Math.floor((now - startedAt) / 27));
+    percent.textContent = String(Math.max(0, progress)).padStart(3, '0') + '%';
+    maybeFlash();
+    if (!flashing) frameId = requestAnimationFrame(updatePercent);
+  };
+  if (openingSite) frameId = requestAnimationFrame(updatePercent);
+  else finish();
+  addEventListener('load', () => { pageReady = true; maybeFlash(); }, { once: true });
+  addEventListener('pageshow', (event) => { if (event.persisted) finish(); });
+  setTimeout(flash, 6500);
+})();
+</script>
+<div class="grain" aria-hidden="true"></div><header class="top"><a class="wordmark" href="#home">信春燕<span>®</span></a><nav><span class="nav-pill" aria-hidden="true"></span><a href="#directory">作品目录</a><a href="#contact">联系</a></nav><a class="availability" href="#contact"><i></i> 开放合作</a></header><div class="hero-lanyard is-awaiting-drop" id="hero-lanyard" aria-label="可拖动到其他板块、松手返回封面的信春燕设计师吊牌"><div class="lanyard-fallback" aria-hidden="true"><i class="lanyard-fallback-strap"></i><div class="lanyard-fallback-card"><small><span>XIN CHUNYAN</span><b>© 2026</b></small><img src="assets/xin-chunyan-portrait.png" alt="信春燕的照片"><strong>信春燕</strong><dl><div><dt>学校</dt><dd>福州大学（211）</dd></div><div><dt>专业</dt><dd>数字媒体艺术</dd></div><div><dt>毕业时间</dt><dd>28年本科毕业</dd></div></dl></div></div></div>
+<main>
+<section class="hero poster-hero" id="home"><div class="poster-meta"><span>XIN CHUNYAN</span><span>UI / UX DESIGNER · 2026</span></div><div class="poster-title">
+  <svg class="hero-doodles" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1266 706" fill="none" aria-hidden="true">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <g class="hero-sticker hero-sticker-crown" data-hero-sticker="crown"><rect x="230" y="94" width="150" height="96" fill="transparent" stroke="none"/><path d="m248 132 39 19 17-40 18 42 43-19-24 44-79-5-14-41Z" stroke="#ef4aa5" stroke-width="8"/><path d="m274 166 23 4m42-12 13-9" stroke="#ffadd5" stroke-width="3"/></g>
+      <path d="M160 342c-16 25-39 38-67 46m95-38c-16 12-21 27-17 48m33-45c-14 19-8 38 12 56" stroke="#e94ca5" stroke-width="8"/>
+      <circle cx="193" cy="209" r="8" fill="#84bf20"/>
+      <path d="m744 148 3 10 10 3-10 3-3 10-3-10-10-3 10-3 3-10Zm433-57 5 15 15 5-15 4-5 16-4-16-15-4 15-5 4-15Zm-108 37 2 7 7 3-7 2-2 7-2-7-7-2 7-3 2-7ZM91 430l4 14 14 4-14 4-4 15-4-15-14-4 14-4 4-14Zm720-62 3 9 10 3-10 3-3 10-3-10-10-3 10-3 3-9Z" fill="#83bf25"/>
+      <path d="M558 361c18 36 48 58 87 61 23 2 43-3 58-11" stroke="#079dd8" stroke-width="9"/>
+      <path d="M567 376c16 27 37 40 64 43" stroke="#60c8eb" stroke-width="3"/>
+      <circle cx="735" cy="415" r="6" fill="#079dd8"/>
+      <g transform="rotate(10 1035 427)"><g class="hero-sticker hero-sticker-arrow" data-hero-sticker="arrow"><rect x="886" y="356" width="307" height="130" fill="transparent" stroke="none"/><path d="M987 387h192v60H987v19l-91-49 91-49v19Z" stroke="#ed46a2" stroke-width="8"/><path d="M998 395h171v43H998m-87-21 65-35" stroke="#f8acd4" stroke-width="3"/><text x="997" y="428" fill="#171717" stroke="none" font-family="Arial,sans-serif" font-size="18" font-weight="800">UI / UX DESIGNER</text></g></g>
+    </g>
+  </svg>
+  <h1 class="hero-headline"><span>信春燕的</span><span>个人网站</span></h1><p class="hero-tagline">视觉设计 · 交互体验 · 创意作品</p><a class="hero-explore" href="#directory"><span>向下探索作品</span><span class="hero-explore-arrow" aria-hidden="true">↓</span></a></div><div class="hero-foot"><a href="#contact">Contact</a><a class="hero-scroll" href="#directory" aria-label="向下探索作品">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a><span>UI / UX · 2026</span></div></section>
+
+
+<section class="console-directory" id="directory" aria-label="可交互主机目录">
+  <div class="directory-handoff" aria-hidden="true"><svg viewBox="0 0 1200 170" preserveAspectRatio="none"><path class="directory-handoff-line" pathLength="1" d="M600 -8 C620 42 538 42 484 67 S438 98 389 126"/><path class="directory-handoff-arrow" d="M418 113 389 126 398 98"/></svg></div>
+  <div class="directory-intro" aria-hidden="true"><strong><b style="--glyph-order:0">作</b><b style="--glyph-order:1">品</b><b style="--glyph-order:2">目</b><b style="--glyph-order:3">录</b></strong><i></i></div>
+  <iframe class="directory-frame" data-src="nintendo-3ds-website/index.html?embed=1" title="信春燕的可交互主机目录" loading="eager" allow="fullscreen"></iframe>
+</section>
+
+<section class="contact section" id="contact">
+  <h2>好想法，<em>一起实现</em></h2>
+  <div class="contact-methods">
+    <div class="contact-method"><span>电话 / PHONE</span><a class="contact-value" href="tel:17602254294">17602254294</a><button class="copy-contact" type="button" data-copy="17602254294" aria-label="复制电话号码">复制</button></div>
+    <div class="contact-method"><span>邮箱 / EMAIL</span><a class="contact-value" href="mailto:gwxn_2021@qq.com">gwxn_2021@qq.com</a><button class="copy-contact" type="button" data-copy="gwxn_2021@qq.com" aria-label="复制邮箱地址">复制</button></div>
+  </div>
+  <div class="contact-downloads" aria-label="资料下载">
+    <a class="contact-download" href="assets/downloads/portfolio.pdf" download="信春燕-作品集.pdf" aria-label="下载作品集" data-tip="下载作品集">
+      <svg class="contact-folder-icon" viewBox="0 0 120 100" aria-hidden="true"><path class="contact-folder-back" d="M22 16v-6c0-5 4-9 9-9h24c5 0 9 4 9 9v6h38c8 0 13 6 13 14v51c0 8-6 15-14 15H19C12 96 7 91 7 84V29c0-7 6-13 13-13h2Z"/><path class="contact-folder-paper" d="M17 41v-7c0-8 6-13 14-13h61c8 0 14 6 14 14v6H17Z"/><path class="contact-folder-front" d="M13 36h94c7 0 11 6 10 13l-3 35c-1 7-6 13-14 13H19C11 97 6 92 5 84L2 49C1 42 6 36 13 36Z"/><path class="contact-folder-facet" d="M13 36h76L7 88c-1-1-2-3-2-5L2 49C1 42 6 36 13 36Z"/><path class="contact-folder-bottom" d="M7 84h107c-1 8-6 13-14 13H19c-6 0-10-5-12-13Z"/><path class="contact-folder-sheen" d="M91 36h16c7 0 11 6 10 13l-3 35c-1 7-6 13-14 13h-4l9-61H91Z"/></svg>
+      <strong>作品集</strong>
+    </a>
+    <a class="contact-download contact-download--resume" href="assets/downloads/resume.pdf" download="信春燕-简历.pdf" aria-label="下载简历" data-tip="下载简历">
+      <svg class="contact-folder-icon" viewBox="0 0 120 100" aria-hidden="true"><path class="contact-folder-back" d="M22 16v-6c0-5 4-9 9-9h24c5 0 9 4 9 9v6h38c8 0 13 6 13 14v51c0 8-6 15-14 15H19C12 96 7 91 7 84V29c0-7 6-13 13-13h2Z"/><path class="contact-folder-paper" d="M17 41v-7c0-8 6-13 14-13h61c8 0 14 6 14 14v6H17Z"/><path class="contact-folder-front" d="M13 36h94c7 0 11 6 10 13l-3 35c-1 7-6 13-14 13H19C11 97 6 92 5 84L2 49C1 42 6 36 13 36Z"/><path class="contact-folder-facet" d="M13 36h76L7 88c-1-1-2-3-2-5L2 49C1 42 6 36 13 36Z"/><path class="contact-folder-bottom" d="M7 84h107c-1 8-6 13-14 13H19c-6 0-10-5-12-13Z"/><path class="contact-folder-sheen" d="M91 36h16c7 0 11 6 10 13l-3 35c-1 7-6 13-14 13h-4l9-61H91Z"/></svg>
+      <strong>简历</strong>
+    </a>
+  </div>
+  <div class="contact-bottom"><a href="#home">回到顶部 ↑</a></div>
+</section>
+</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=directory20"></script><script src="delight.js?v=directory21"></script><script src="lanyard.bundle.js?v=12"></script></body></html>
+
+
+
+
+
+
+
+
