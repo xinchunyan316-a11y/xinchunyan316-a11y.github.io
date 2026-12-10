@@ -72,7 +72,7 @@ if (host) {
     orientation: 'portrait',
     finish: 'glossy',
     cornerRadius: 0.3,
-    size: window.innerWidth <= 700 ? 0.18 : 0.36,
+    size: window.innerWidth <= 700 ? 0.18 : window.innerWidth <= 1000 ? 0.27 : 0.36,
     anchor: 'right',
     strapLength: 0.48,
     strapColor: '#f45aa5',

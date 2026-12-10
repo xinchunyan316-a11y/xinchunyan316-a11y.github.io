@@ -1,31 +1,33 @@
 const directoryFrame = document.querySelector('.directory-frame');
 if (directoryFrame) {
   const directoryUrl = new URL(directoryFrame.dataset.src, location.href);
-  const baseHeight = window.innerHeight;
-  const discWidth = Math.min(500, Math.max(130, window.innerWidth * 0.35));
-  const orbitRadius = Math.min(window.innerWidth * 0.5, Math.max(baseHeight * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
-  const breathingSpace = window.innerWidth > 700 ? Math.round(Math.min(180, baseHeight * 0.16)) : 0;
-  const orbitClearance = window.innerWidth > 700 ? Math.round(Math.min(96, baseHeight * 0.09)) : 0;
-  const topSpace = window.innerWidth > 700
-    ? Math.max(0, Math.ceil(orbitRadius * Math.SQRT1_2 + discWidth * 0.5 - baseHeight * 0.5 + 24)) + breathingSpace + orbitClearance
-    : 0;
-  // The last disc can reach the bottom of the orbit before leaving the frame.
-  const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
-  const naturalDirectoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
-  // The closed canvas starts 120px below the section top. Keep its full height
-  // visible, plus breathing room below the console before the contact section.
-  const closedCanvasInset = 120;
-  const closedBottomSpace = 70;
-  const closedHeight = window.innerWidth > 700
-    ? baseHeight + closedCanvasInset + closedBottomSpace
-    : Math.max(680, Math.min(naturalDirectoryHeight - 60, baseHeight));
-  const directoryHeight = Math.max(naturalDirectoryHeight, closedHeight + (window.innerWidth > 700 ? 80 : 0));
-  const closedOffset = Math.min(Math.max(0, topSpace - closedCanvasInset), Math.max(0, directoryHeight - closedHeight));
   const directorySection = directoryFrame.parentElement;
-  directorySection.style.setProperty('--directory-height', `${directoryHeight}px`);
-  directorySection.style.setProperty('--directory-open-height', `${directoryHeight}px`);
-  directorySection.style.setProperty('--directory-closed-height', `${closedHeight}px`);
-  directorySection.style.setProperty('--directory-closed-shift', `${-closedOffset}px`);
+  let baseHeight, topSpace;
+  const layoutDirectory = () => {
+    baseHeight = window.innerHeight;
+    const discWidth = Math.min(500, Math.max(130, window.innerWidth * 0.35));
+    const orbitRadius = Math.min(window.innerWidth * 0.5, Math.max(baseHeight * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
+    const breathingSpace = window.innerWidth > 700 ? Math.round(Math.min(180, baseHeight * 0.16)) : 0;
+    const orbitClearance = window.innerWidth > 700 ? Math.round(Math.min(96, baseHeight * 0.09)) : 0;
+    topSpace = window.innerWidth > 700
+      ? Math.max(0, Math.ceil(orbitRadius * Math.SQRT1_2 + discWidth * 0.5 - baseHeight * 0.5 + 24)) + breathingSpace + orbitClearance
+      : 0;
+    const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
+    const naturalDirectoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
+    const closedHeight = window.innerWidth > 700 ? baseHeight + 120 + 70 : Math.max(680, baseHeight);
+    const directoryHeight = Math.max(naturalDirectoryHeight, closedHeight + (window.innerWidth > 700 ? 80 : 160));
+    const closedOffset = Math.min(Math.max(0, topSpace - 120), Math.max(0, directoryHeight - closedHeight));
+    directorySection.style.setProperty('--directory-height', `${directoryHeight}px`);
+    directorySection.style.setProperty('--directory-open-height', `${directoryHeight}px`);
+    directorySection.style.setProperty('--directory-closed-height', `${closedHeight}px`);
+    directorySection.style.setProperty('--directory-closed-shift', `${-closedOffset}px`);
+    directoryUrl.searchParams.set('vh', Math.round(baseHeight));
+    directoryUrl.searchParams.set('vw', Math.round(window.innerWidth));
+    directoryUrl.searchParams.set('pad', topSpace);
+    directoryUrl.searchParams.set('3d', '1');
+    return { vh: Math.round(baseHeight), vw: Math.round(window.innerWidth), pad: topSpace };
+  };
+  layoutDirectory();
   let waitingForNextUpWheel = false;
   let lastReturnWheelAt = -Infinity;
   const setDirectoryOpen = (open) => {
@@ -38,10 +40,6 @@ if (directoryFrame) {
     window.scrollBy(0, distance);
     document.documentElement.style.scrollBehavior = previous;
   };
-  directoryUrl.searchParams.set('vh', Math.round(baseHeight));
-  directoryUrl.searchParams.set('vw', Math.round(window.innerWidth));
-  directoryUrl.searchParams.set('pad', topSpace);
-  directoryUrl.searchParams.set('3d', '1');
   const portfolioTransition = createPortfolioTransition(directoryFrame);
   window.addEventListener('message', (event) => {
     if (portfolioTransition.previewReady(event)) return;
@@ -144,6 +142,21 @@ if (directoryFrame) {
   });
   addEventListener('scroll', queueDirectoryRenderState, { passive: true });
   addEventListener('resize', queueDirectoryRenderState, { passive: true });
+  let previousLayoutWidth = innerWidth, previousLayoutHeight = innerHeight;
+  let layoutFrame = 0;
+  addEventListener('resize', () => {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      // Mobile browser bars change the reported height while scrolling.
+      if (innerWidth === previousLayoutWidth && Math.abs(innerHeight - previousLayoutHeight) < 80) return;
+      previousLayoutWidth = innerWidth;
+      previousLayoutHeight = innerHeight;
+      const dimensions = layoutDirectory();
+      if (directoryStarted && directoryFrame.contentWindow) directoryFrame.contentWindow.postMessage({ type: 'directory-layout', ...dimensions }, '*');
+      queueDirectoryRenderState();
+    });
+  }, { passive: true });
   document.addEventListener('visibilitychange', queueDirectoryRenderState);
   const startDirectory = () => {
     if (directoryStarted) return;

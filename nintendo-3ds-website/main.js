@@ -6,11 +6,21 @@
   const canvas = document.getElementById('gl');
   const embedParams = new URLSearchParams(location.search);
   const EMBED = embedParams.has('embed');
-  const embedHeight = Math.max(1, Number(embedParams.get('vh')) || innerHeight);
-  const embedPreviewWidth = Math.max(1, Number(embedParams.get('vw')) || innerWidth);
-  const embedOffset = EMBED ? Math.max(0, Number(embedParams.get('pad')) || 0) : 0;
+  let embedHeight = Math.max(1, Number(embedParams.get('vh')) || innerHeight);
+  let embedPreviewWidth = Math.max(1, Number(embedParams.get('vw')) || innerWidth);
+  let embedOffset = EMBED ? Math.max(0, Number(embedParams.get('pad')) || 0) : 0;
   const displayHeight = () => EMBED ? embedHeight : innerHeight;
   const portfolioViewportWidth = () => EMBED ? embedPreviewWidth : innerWidth;
+  if (EMBED && parent !== window) addEventListener('message', (event) => {
+    if (event.source !== parent || event.data?.type !== 'directory-layout') return;
+    embedHeight = Math.max(1, Number(event.data.vh) || innerHeight);
+    embedPreviewWidth = Math.max(1, Number(event.data.vw) || innerWidth);
+    embedOffset = Math.max(0, Number(event.data.pad) || 0);
+    document.documentElement.style.setProperty('--embed-top-space', `${embedOffset}px`);
+    document.documentElement.style.setProperty('--base-vh', `${embedHeight}px`);
+    document.documentElement.style.setProperty('--track-height', `${Math.round(embedHeight * 4.4 + Math.max(0, innerHeight - embedHeight))}px`);
+    requestAnimationFrame(resize);
+  });
   const loaded = () => { const l = document.getElementById('loading'); if (l && !l.classList.contains('done')) { l.classList.add('done'); setTimeout(() => l.remove(), 500); } }; // the 'Loading' card, shown until the console appears
 
   // a refresh always starts at the top, with the lid closed
@@ -2701,7 +2711,7 @@
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // rAF time can precede t0
     const t = Math.max(0, (now - t0) / 1000);
     const k = 1 - Math.exp(-dt * 5);
-    const pageProgress = phone.matches ? 0 : scrollP();
+    const pageProgress = scrollP();
 
     lidTarget = portfolioTransition.active ? OPEN : OPEN * THREE.MathUtils.smoothstep(pageProgress, 0.04, 0.9); // the scrollbar is the hinge; a disc transfer pins it open
     if (!reduced && !portfolioTransition.active && pageProgress < 0.001 && !drag && ent >= 1) { const w = (t - 3.2) % 4.5; if (t > 3.2 && w < 1.1) lidTarget += Math.sin(w / 1.1 * Math.PI) * 0.16; } // closed and untouched: the lid lifts a crack every few seconds
@@ -2726,9 +2736,10 @@
       autoMotionBlend = 0;
     }
     if (discLoop) discLoop.style.opacity = discInteraction.placed || discTravel > 0 ? '1' : '0';
-    const discWidth = Math.min(phone.matches ? 230 : 500, Math.max(130, innerWidth * 0.35));
+    const discWidth = phone.matches ? Math.min(112, innerWidth * 0.27) : Math.min(500, Math.max(130, innerWidth * 0.35));
     const orbitRadius = Math.min(innerWidth * 0.5, Math.max(displayHeight() * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
-    const orbitX = innerWidth * 1.14, orbitY = displayHeight() * 0.5 + embedOffset;
+    const orbitX = phone.matches ? innerWidth * 0.5 : innerWidth * 1.14;
+    const orbitY = (phone.matches ? displayHeight() * 0.83 : displayHeight() * 0.5) + embedOffset;
     const hoveringDisc = discItems.some((disc) => disc.matches(':hover'));
     const autoIdle = EMBED && !reduced && discTravel > 0 && !discExitActive && !portfolioTransition.active && !discInteraction.selected && !discInteraction.placed && !drag && !hoveringDisc && document.visibilityState === 'visible' && now - lastDiscActionAt > 120;
     autoMotionBlend += ((autoIdle ? 1 : 0) - autoMotionBlend) * (1 - Math.exp(-dt * 12));
@@ -2801,7 +2812,8 @@
       disc.style.display = 'block';
       disc.style.pointerEvents = 'auto';
       const angle = THREE.MathUtils.degToRad(225 - relative * 45);
-      const x = orbitX + Math.cos(angle) * orbitRadius, y = orbitY + Math.sin(angle) * orbitRadius;
+      const x = phone.matches ? innerWidth * (relative + 0.5) / 3 : orbitX + Math.cos(angle) * orbitRadius;
+      const y = phone.matches ? orbitY : orbitY + Math.sin(angle) * orbitRadius;
       const breath = 1 + autoMotionBlend * 0.014 * Math.sin(t * 1.4 + i * 0.7);
       const drift = autoMotionBlend * 5 * Math.sin(t * 1.1 + i * 0.6);
       const hoverLift = reduced ? 0 : discHover[i] * (9 + 2.5 * Math.sin(t * 2.5 + i));
@@ -2864,7 +2876,7 @@
     rig.position.y = reduced ? 0 : Math.sin(t * 1.1) * 0.12 - 9 * (1 - eo) * (1 - eo);
     const s = 0.45 + 0.55 * eb;
     // Leave a visible margin around the closed lid inside the fixed-height canvas.
-    rig.scale.setScalar(s * (1 + (1 - o) * (phone.matches ? -0.2 : -0.05)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
+    rig.scale.setScalar(s * (1 + (1 - o) * (innerWidth <= 1000 ? -0.2 : -0.05)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
     rig.scale.multiplyScalar(1 + 0.24 * discInteraction.dock);
     rig.position.x = (phone.matches ? 0 : -2.6 * xView.u - 5.5 * sceneProgress) * (1 - discInteraction.dock); // bring the console back to the middle while loading a disc
     if (portfolioTransition.freezeRigPose) {

@@ -360,4 +360,28 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){.section-motion-ready .contact .contact-downloads{opacity:1!important;transform:none!important;transition:none!important}.contact-folder-icon,.contact-download::after,.contact-download strong{transition:none!important}}
 
+/* Narrow screens keep the cover lettering clear of the hanging card. */
+@media (min-width:1001px) and (max-width:1350px) {
+  .poster-title .hero-headline{left:46%;font-size:clamp(68px,7.1vw,94px)}
+}
+@media (min-width:701px) and (max-width:1000px) {
+  .poster-title .hero-headline{left:6%;top:26%;transform:none;flex-direction:column;align-items:flex-start;line-height:1.05;font-size:clamp(50px,7vw,68px)}
+  .poster-title .hero-tagline{left:6%;top:69%;transform:none;font-size:13px}
+  .poster-title .hero-explore{left:6%;top:77%;transform:none}
+  .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateY(-4px)}
+  .hero-pink-strokes{transform:translateX(550px)}
+}
+@media (max-width:700px) {
+  .poster-title .hero-headline{top:26%;left:6%;width:65%;transform:none;flex-direction:column;align-items:flex-start;justify-content:flex-start;white-space:nowrap;text-align:left;font-size:clamp(36px,10vw,48px);line-height:1.06;letter-spacing:-.03em}
+  .poster-title .hero-tagline{top:79%;left:6%;transform:none;white-space:nowrap;text-align:left;font-size:clamp(9px,2.6vw,12px)}
+  .poster-title .hero-explore{top:93%;left:6%;transform:none;min-height:48px}
+  .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateY(-4px)}
+  .hero-pink-strokes{transform:translateX(550px)}
+  .hero-blue-smile{transform:translateY(70px)}
+  .top nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 10px}
+  .contact-method{grid-template-columns:68px minmax(0,1fr) 42px;gap:5px;padding:14px 4px}
+  .contact-value{font-size:clamp(14px,4vw,18px)}
+  .copy-contact{min-width:42px;min-height:42px;padding:7px 5px;font-size:10px}
+}
+
 
