@@ -84,6 +84,7 @@ body{background-attachment:scroll}
 .hero-lanyard{position:fixed;inset:0;width:100vw;height:100dvh;z-index:7;pointer-events:none;overflow:visible}
 .hero-lanyard canvas{display:block;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .hero-lanyard.is-ready canvas{opacity:1}
+.hero-lanyard.is-restoring{visibility:hidden}
 .lanyard-hit-target{position:absolute;z-index:1;background:transparent;pointer-events:auto;cursor:grab;touch-action:none}
 .lanyard-hit-target:active{cursor:grabbing}
 .lanyard-fallback{position:absolute;top:5%;right:4%;width:clamp(220px,22vw,390px);height:72%;display:flex;flex-direction:column;align-items:center;padding-top:5%;pointer-events:none;transform:rotate(5deg)}
@@ -356,6 +357,5 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
   .contact-download strong{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.section-motion-ready .contact .contact-downloads{opacity:1!important;transform:none!important;transition:none!important}.contact-folder-icon,.contact-download::after,.contact-download strong{transition:none!important}}
-
 
 

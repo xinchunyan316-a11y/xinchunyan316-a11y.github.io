@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=perf2">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=perf3">
 </head>
 <body>
 <div id="site-loader" role="status" aria-label="网站加载中"><div class="site-loader-frame"><div class="site-loader-screen"><span class="site-loader-percent" aria-hidden="true">000%</span><span class="site-loader-flash" aria-hidden="true"></span></div></div></div>
@@ -55,6 +55,7 @@
     showCover();
     loader.remove();
     window.__siteLoaderFinished = true;
+    window.__siteLoaderFinishedAt = performance.now();
     window.dispatchEvent(new Event('site-loader-finished'));
   };
   const flash = () => {
@@ -130,7 +131,7 @@
 (() => {
   const loadLanyard = () => {
     const script = document.createElement('script');
-    script.src = 'lanyard.bundle.js?v=12';
+    script.src = 'lanyard.bundle.js?v=13';
     script.async = true;
     document.body.append(script);
   };
