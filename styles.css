@@ -82,14 +82,15 @@ body{background-attachment:scroll}
 
 /* A viewport-wide drawing surface; its anchor follows the cover in document space. */
 .hero-lanyard{position:fixed;inset:0;width:100vw;height:100dvh;z-index:7;pointer-events:none;overflow:visible}
-.hero-lanyard canvas{display:block;width:100%;height:100%;pointer-events:none}
+.hero-lanyard canvas{display:block;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s ease}
+.hero-lanyard.is-ready canvas{opacity:1}
 .lanyard-hit-target{position:absolute;z-index:1;background:transparent;pointer-events:auto;cursor:grab;touch-action:none}
 .lanyard-hit-target:active{cursor:grabbing}
 .lanyard-fallback{position:absolute;top:5%;right:4%;width:clamp(220px,22vw,390px);height:72%;display:flex;flex-direction:column;align-items:center;padding-top:5%;pointer-events:none;transform:rotate(5deg)}
 .lanyard-fallback-strap{width:26px;height:25%;flex:0 0 25%;background:repeating-linear-gradient(0deg,#f04b9b 0 28px,#e13080 28px 31px);box-shadow:inset 3px 0 #ffc2df55,inset -3px 0 #37091f88}
 .lanyard-fallback-card{display:flex;flex-direction:column;gap:4px;width:70%;aspect-ratio:1.6/2.25;padding:9px 8px;border:2px solid #d5b8c8;border-top:5px solid #f04b9b;border-radius:14px;background:linear-gradient(155deg,#48303e,#17151b 85%);box-shadow:12px 16px 24px #0008;color:white;transform:rotate(-7deg);overflow:hidden}
 .lanyard-fallback-card small{display:flex;justify-content:space-between;gap:3px;font:700 7px Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}.lanyard-fallback-card small b{color:#f693c0;font-weight:500}.lanyard-fallback-card img{display:block;width:100%;aspect-ratio:1.18;object-fit:cover;object-position:center 43%;border:1px solid #f35aa3;border-radius:7px}.lanyard-fallback-card strong{font:900 clamp(16px,1.8vw,26px) 'Microsoft YaHei',sans-serif;line-height:1;white-space:nowrap;text-shadow:3px 3px #ed2f88}.lanyard-fallback-card dl{margin:1px 0 0;font:6px 'Microsoft YaHei',sans-serif}.lanyard-fallback-card dl div{display:flex;justify-content:space-between;gap:2px;padding:3px 0 2px;border-top:1px solid #8a536f}.lanyard-fallback-card dt{color:#f6b1d1}.lanyard-fallback-card dd{margin:0;text-align:right}
-.hero-lanyard.is-ready .lanyard-fallback{display:none}
+.hero-lanyard.is-ready .lanyard-fallback{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s ease}
 .hero-lanyard.is-awaiting-drop{transform:translate3d(0,-110vh,0)}
 .hero-lanyard.is-awaiting-drop .lanyard-hit-target{pointer-events:none}
 .hero-lanyard.is-awaiting-drop.is-dropping{animation:lanyard-drop-in 1.6s both}
@@ -355,5 +356,6 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
   .contact-download strong{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.section-motion-ready .contact .contact-downloads{opacity:1!important;transform:none!important;transition:none!important}.contact-folder-icon,.contact-download::after,.contact-download strong{transition:none!important}}
+
 
 
