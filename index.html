@@ -126,7 +126,18 @@
   </div>
   <div class="contact-bottom"><a href="#home">回到顶部 ↑</a></div>
 </section>
-</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=perf1"></script><script src="delight.js?v=directory21"></script><script src="lanyard.bundle.js?v=12" async></script></body></html>
+</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=perf1"></script><script src="delight.js?v=directory21"></script><script>
+(() => {
+  const loadLanyard = () => {
+    const script = document.createElement('script');
+    script.src = 'lanyard.bundle.js?v=12';
+    script.async = true;
+    document.body.append(script);
+  };
+  if (window.__siteLoaderFinished) loadLanyard();
+  else addEventListener('site-loader-finished', loadLanyard, { once: true });
+})();
+</script></body></html>
 
 
 

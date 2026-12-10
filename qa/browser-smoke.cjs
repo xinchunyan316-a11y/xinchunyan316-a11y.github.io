@@ -85,6 +85,9 @@ async function main() {
     await until('window.__siteLoaderFinished === true', 25000);
     const coverMs = Math.round(await evaluate('performance.now()'));
     console.log('Cover appeared in', coverMs, 'ms');
+    await until('performance.getEntriesByType("resource").some(r=>r.name.includes("lanyard.bundle.js"))', 10000);
+    const lanyardStart = Math.round(await evaluate('performance.getEntriesByType("resource").find(r=>r.name.includes("lanyard.bundle.js")).startTime'));
+    assert.ok(lanyardStart >= coverMs - 300, 'lanyard must load after the cover appears');
     if (process.argv[2]) console.log('Navigation timing', await evaluate('({responseEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),domContentLoaded:Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),resources:performance.getEntriesByType("resource").filter(r=>/styles\\.css|app\\.js|lanyard\\.bundle/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))})'));
     await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
     if (process.argv[2]) console.log('Computer scripts', await evaluate('document.querySelector(".directory-frame").contentWindow.performance.getEntriesByType("resource").filter(r=>/three.min.js|JsBarcode|stickers.js|outer-decals.js|main.js/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))'));
