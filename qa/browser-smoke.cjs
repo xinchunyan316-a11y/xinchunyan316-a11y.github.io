@@ -37,7 +37,7 @@ async function main() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-site-smoke-'));
   const browser = spawn(edge, [
     '--headless=new', '--no-first-run', '--disable-extensions', '--enable-unsafe-swiftshader',
-    `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--window-size=1280,900',
+    `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, `--window-size=${process.env.SMOKE_WINDOW_SIZE || '1280,900'}`,
     siteUrl,
   ], { windowsHide: true, stdio: 'ignore' });
   let ws;
@@ -88,7 +88,13 @@ async function main() {
     await until('performance.getEntriesByType("resource").some(r=>r.name.includes("lanyard.bundle.js"))', 10000);
     const lanyardStart = Math.round(await evaluate('performance.getEntriesByType("resource").find(r=>r.name.includes("lanyard.bundle.js")).startTime'));
     const finishedAt = await evaluate('window.__siteLoaderFinishedAt ?? null');
-    if (finishedAt !== null) assert.ok(lanyardStart >= finishedAt - 50, 'lanyard must load after the cover appears');
+    if (finishedAt !== null) assert.ok(lanyardStart < finishedAt, 'loader must wait for the lanyard artwork');
+    assert.equal(await evaluate('document.querySelector("#hero-lanyard").dataset.lanyardTextures'), 'ready', 'loader must finish only after card artwork loads');
+    await until('!document.querySelector("#hero-lanyard").classList.contains("is-awaiting-drop")', 5000);
+    const firstCard = await evaluate('(() => {const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect();return {centerX:r.x+r.width/2,right:r.right,viewport:innerWidth}})()');
+    console.log('Initial card position', firstCard);
+    assert.ok(firstCard.centerX > firstCard.viewport * .68, 'initial card should hang on the right side');
+    if (process.env.SMOKE_CARD_ONLY === '1') return;
     if (process.argv[2]) console.log('Navigation timing', await evaluate('({responseEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),domContentLoaded:Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),resources:performance.getEntriesByType("resource").filter(r=>/styles\\.css|app\\.js|lanyard\\.bundle/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))})'));
     await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
     if (process.argv[2]) console.log('Computer scripts', await evaluate('document.querySelector(".directory-frame").contentWindow.performance.getEntriesByType("resource").filter(r=>/three.min.js|JsBarcode|stickers.js|outer-decals.js|main.js/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))'));
@@ -115,6 +121,30 @@ async function main() {
     assert.ok(await evaluate('document.querySelector(".directory-frame").contentWindow.scrollY > 0'), 'late page load must not reset an opened computer');
     const screenshot = await call('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(__dirname, 'directory-integrated-after.png'), Buffer.from(screenshot.data, 'base64'));
+    if (process.env.SMOKE_REAL_DISC === '1') {
+      const discPoint = await evaluate('(() => {const f=document.querySelector(".directory-frame"),d=f.contentDocument.querySelector(".disc-item[data-portfolio-entry=\'gallery-2\']"),r=d.getBoundingClientRect(),fr=f.getBoundingClientRect();return {x:fr.left+r.left+r.width/2,y:fr.top+r.top+r.height/2,frameTop:fr.top}})()');
+      console.log('Real disc start', discPoint);
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: discPoint.x, y: discPoint.y });
+      await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: discPoint.x, y: discPoint.y, button: 'left', clickCount: 1 });
+      await wait(180);
+      const driveState = () => evaluate('(() => {const f=document.querySelector(".directory-frame"),r=f.getBoundingClientRect(),d=f.contentWindow.__handheld.debugDrive();return {...d,x:d.x+r.left,y:d.y+r.top}})()');
+      console.log('Drive on press', await driveState());
+      for (let i = 1; i <= 8; i++) {
+        const drive = await driveState();
+        await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: discPoint.x + (drive.x-discPoint.x)*i/8, y: discPoint.y + (drive.y-discPoint.y)*i/8, button: 'left', buttons: 1 });
+        await wait(50);
+      }
+      const drive = await driveState();
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: drive.x, y: drive.y, button: 'left', buttons: 1 });
+      await wait(160);
+      console.log('Drive before release', await driveState());
+      const insertedAt = Date.now();
+      await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: drive.x, y: drive.y, button: 'left', clickCount: 1 });
+      console.log('Drive after release', await driveState());
+      await until('location.pathname.endsWith("/portfolio-2.html")', 8000);
+      console.log('Real disc to project', Date.now() - insertedAt, 'ms');
+      return;
+    }
     await until('document.querySelector("#hero-lanyard").classList.contains("is-ready")', 20000);
     assert.equal(await evaluate('document.querySelector("#hero-lanyard").dataset.lanyardTextures'), 'ready', 'lanyard should be shown only after card artwork is ready');
     const lanyardState = '(() => { const host=document.querySelector("#hero-lanyard"),hit=host.querySelector(".lanyard-hit-target"),r=hit?.getBoundingClientRect(); return {scrollY,ready:host.classList.contains("is-ready"),hit:!!hit,hitTop:r?.top,hitLeft:r?.left,hitWidth:r?.width,hitHeight:r?.height,canvas:!!host.querySelector("canvas")}; })()';
@@ -130,6 +160,7 @@ async function main() {
     await wait(1200);
     await until('window.__siteLoaderFinished === true', 25000);
     await until('document.querySelector("#hero-lanyard").classList.contains("is-ready")', 20000);
+    await until('!document.querySelector("#hero-lanyard").classList.contains("is-awaiting-drop")', 5000);
     await until('(() => {const r=document.querySelector(".lanyard-hit-target")?.getBoundingClientRect();return !!r && r.width>50 && r.top<innerHeight-100 && r.bottom>100})()', 5000);
     console.log('Lanyard after project', await evaluate(lanyardState));
     const hitRect = await evaluate('(() => { const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()');
@@ -152,6 +183,7 @@ async function main() {
     await call('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
     await wait(1000);
     await until('document.querySelector("#hero-lanyard")?.classList.contains("is-ready")', 25000);
+    await until('window.__siteLoaderFinished === true && !document.querySelector("#hero-lanyard").classList.contains("is-awaiting-drop")', 7000);
     const backState = await evaluate(lanyardState);
     console.log('Lanyard after browser back', backState);
     assert.equal(await evaluate('document.querySelector("#hero-lanyard").classList.contains("is-restoring")'), false, 'lanyard must leave its restore state');
@@ -159,6 +191,15 @@ async function main() {
     await evaluate('window.scrollTo({top:document.querySelector("#directory").offsetTop + 450,behavior:"instant"})');
     await wait(400);
     assert.ok((await evaluate(lanyardState)).hitTop < 0, 'lanyard position must follow scrolling after browser back');
+    await evaluate('document.querySelector(".directory-frame").contentWindow.eval("parent.postMessage({type: \'portfolio-warmup\', entryKey: \'gallery-2\'}, \'*\')")');
+    await until('!!document.querySelector(".site-portfolio-transition iframe")', 5000);
+    assert.equal(await evaluate('document.querySelector(".directory-frame").contentDocument.querySelector("#portfolio-transition-page").getAttribute("src")'), null, 'embedded computer should not load a duplicate preview');
+    const transitionStarted = Date.now();
+    await evaluate('document.querySelector(".directory-frame").contentWindow.eval("parent.postMessage({type: \'portfolio-screen-ready\', entryKey: \'gallery-2\', quad: [{x:280,y:250},{x:560,y:250},{x:560,y:430},{x:280,y:430}]}, \'*\')")');
+    await until('location.pathname.endsWith("/portfolio-2.html")', 8000);
+    const transitionMs = Date.now() - transitionStarted;
+    console.log('Disc destination transition', transitionMs, 'ms');
+    assert.ok(transitionMs < 5000, 'project transition should not stall after disc insertion');
     console.log('PASS: cover, pause, resume, open, discs');
   } finally {
     ws?.close();

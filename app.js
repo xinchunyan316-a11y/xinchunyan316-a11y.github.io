@@ -159,8 +159,8 @@ function createPortfolioTransition(directoryFrame) {
     entryKey: '', page: null, root: null, ready: false, phase: 'idle',
     screenAt: 0, zoomAt: 0, alignedAt: 0, sourceQuad: null, frameRect: null,
   };
-  const duration = 1700;
-  const hold = 700;
+  const duration = 1050;
+  const hold = 220;
 
   const routeFor = (entryKey) => routes[entryKey]
     ? new URL(`nintendo-3ds-website/${routes[entryKey]}`, location.href)
@@ -222,7 +222,7 @@ function createPortfolioTransition(directoryFrame) {
   };
   const tick = (now) => {
     if (state.phase === 'screen') {
-      if (now - state.screenAt > 11000) return navigate();
+      if (now - state.screenAt > 7000) return navigate();
       if (state.ready && now - state.screenAt >= hold) {
         const rect = directoryFrame.getBoundingClientRect();
         state.frameRect = { left: rect.left, top: rect.top };
@@ -435,4 +435,3 @@ document.querySelectorAll('.copy-contact').forEach(button => {
     }, 2200);
   });
 });
-

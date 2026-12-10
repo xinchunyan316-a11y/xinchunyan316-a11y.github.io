@@ -2034,7 +2034,13 @@
     if (transitionWarmup && transitionWarmup.entryKey === entryKey) return transitionWarmup;
     const warmup = { entryKey, entry, pageReady: false };
     transitionWarmup = warmup;
-    if (EMBED && parent !== window) parent.postMessage({ type: 'portfolio-warmup', entryKey }, '*');
+    if (EMBED && parent !== window) {
+      // The parent already preloads the full-size destination. Do not load a
+      // second, invisible copy inside the computer iframe.
+      parent.postMessage({ type: 'portfolio-warmup', entryKey }, '*');
+      warmup.pageReady = true;
+      return warmup;
+    }
     // Keep the iframe's layout viewport identical to the eventual top-level page.
     transitionPlane.style.width = `${portfolioViewportWidth()}px`;
     transitionPlane.style.height = `${displayHeight()}px`;
@@ -2125,6 +2131,10 @@
           previewHeight: displayHeight(),
         }, '*');
       }
+    }
+    if (EMBED && parent !== window) {
+      if (portfolioTransition.phase === 'screen' && now - portfolioTransition.screenStartedAt >= 7000) navigateToPortfolio();
+      return;
     }
     const width = Math.max(1, portfolioViewportWidth()), height = Math.max(1, displayHeight());
     transitionPlane.style.width = `${width}px`;
@@ -2865,6 +2875,6 @@
   if (EMBED && parent !== window) parent.postMessage({ type: 'directory-render-ready' }, '*');
 
   // small hook so the page can be driven from the console / tests
-  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId };
+  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId, debugDrive: () => ({ x: discInteraction.dockX, y: discInteraction.dockY, radius: discInteraction.dropRadius, proximity: discInteraction.proximity, dragging: discInteraction.dragging, placed: discInteraction.placed, phase: portfolioTransition.phase }) };
 })();
 

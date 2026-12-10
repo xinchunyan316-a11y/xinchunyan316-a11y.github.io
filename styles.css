@@ -92,9 +92,10 @@ body{background-attachment:scroll}
 .lanyard-fallback-card{display:flex;flex-direction:column;gap:4px;width:70%;aspect-ratio:1.6/2.25;padding:9px 8px;border:2px solid #d5b8c8;border-top:5px solid #f04b9b;border-radius:14px;background:linear-gradient(155deg,#48303e,#17151b 85%);box-shadow:12px 16px 24px #0008;color:white;transform:rotate(-7deg);overflow:hidden}
 .lanyard-fallback-card small{display:flex;justify-content:space-between;gap:3px;font:700 7px Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}.lanyard-fallback-card small b{color:#f693c0;font-weight:500}.lanyard-fallback-card img{display:block;width:100%;aspect-ratio:1.18;object-fit:cover;object-position:center 43%;border:1px solid #f35aa3;border-radius:7px}.lanyard-fallback-card strong{font:900 clamp(16px,1.8vw,26px) 'Microsoft YaHei',sans-serif;line-height:1;white-space:nowrap;text-shadow:3px 3px #ed2f88}.lanyard-fallback-card dl{margin:1px 0 0;font:6px 'Microsoft YaHei',sans-serif}.lanyard-fallback-card dl div{display:flex;justify-content:space-between;gap:2px;padding:3px 0 2px;border-top:1px solid #8a536f}.lanyard-fallback-card dt{color:#f6b1d1}.lanyard-fallback-card dd{margin:0;text-align:right}
 .hero-lanyard.is-ready .lanyard-fallback{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s ease}
+.hero-lanyard.is-fallback canvas,.hero-lanyard.is-fallback .lanyard-hit-target{display:none}
+.hero-lanyard.is-fallback .lanyard-fallback{opacity:1;visibility:visible}
 .hero-lanyard.is-awaiting-drop{transform:translate3d(0,-110vh,0)}
 .hero-lanyard.is-awaiting-drop .lanyard-hit-target{pointer-events:none}
-.hero-lanyard.is-awaiting-drop.is-ready .lanyard-hit-target{pointer-events:auto}
 .hero-lanyard.is-awaiting-drop.is-dropping{animation:lanyard-drop-in 1.6s both}
 @keyframes lanyard-drop-in{0%{transform:translate3d(0,-110vh,0)}58%{transform:translate3d(0,2.5vh,0)}76%{transform:translate3d(0,-1.1vh,0)}89%{transform:translate3d(0,.35vh,0)}100%{transform:translate3d(0,0,0)}}
 @media(prefers-reduced-motion:reduce){.hero-lanyard.is-awaiting-drop{transform:none}.hero-lanyard.is-awaiting-drop.is-dropping{animation:none}}

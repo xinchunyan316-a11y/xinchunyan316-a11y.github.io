@@ -31,6 +31,7 @@ replace('container.appendChild(canvas);', `container.appendChild(canvas);
     hitTarget.className = 'lanyard-hit-target';
     container.appendChild(hitTarget);`);
 replace('let press = null;', 'let press = null;\n    let anchorBaseY = 0;\n    let worldPerPixel = 1;\n    let naturalRest = 1;\n    let dragPointerY = null;\n    let returning = null;\n    let settleTime = 0;');
+replace('let visible = true;', 'let visible = false;');
 replace('images.strap = strap;\n          paintFaces();\n          repaintStrap();', `images.strap = strap;
           paintFaces();
           repaintStrap();
@@ -151,7 +152,7 @@ replace(`const intersectionObserver = new IntersectionObserver(([entry]) => {
       return rect.bottom > -100 && rect.top < innerHeight + 100;
     };
     const refreshVisibility = () => {
-      visible = !document.hidden && (coverIsNearViewport() || !!sim.grab || !!returning);
+      visible = !document.hidden && !host.classList.contains('is-awaiting-drop') && (coverIsNearViewport() || !!sim.grab || !!returning);
       if (visible) start();
     };`);
 replace("const onVisibility = () => {\n      if (!document.hidden) start();\n    };", "const onVisibility = () => refreshVisibility();");
@@ -169,7 +170,7 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
       dragPointerY = null;
       sim.rest = naturalRest;
       sim.lengths.fill(sim.rest);
-      visible = !document.hidden && coverIsNearViewport();
+      visible = !document.hidden && !host.classList.contains('is-awaiting-drop') && coverIsNearViewport();
       resize();
       syncAnchorToCover();
       placeHanging(sim, layout, false);
@@ -183,10 +184,13 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
       raf = 0;
       host.classList.add('is-restoring');
     };
-    const onPageShow = () => requestAnimationFrame(() => requestAnimationFrame(restoreFromPage));
+    const onPageShow = event => {
+      if (event.persisted) requestAnimationFrame(() => requestAnimationFrame(restoreFromPage));
+    };
     window.addEventListener('pagehide', onPageHide);
-    window.addEventListener('pageshow', onPageShow);`);
-replace("document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('pagehide', onPageHide);\n      window.removeEventListener('pageshow', onPageShow);\n      window.removeEventListener('scroll', onScroll);");
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('lanyard-drop-complete', refreshVisibility);`);
+replace("document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('pagehide', onPageHide);\n      window.removeEventListener('pageshow', onPageShow);\n      window.removeEventListener('lanyard-drop-complete', refreshVisibility);\n      window.removeEventListener('scroll', onScroll);");
 replace('alive = false;\n      cancelAnimationFrame(raf);', "alive = false;\n      if (returning) document.documentElement.style.scrollBehavior = returning.scrollBehavior;\n      cancelAnimationFrame(raf);");
 replace('const render = () => {', `const hitCorner = new THREE.Vector3();
     const updateHitTarget = () => {
