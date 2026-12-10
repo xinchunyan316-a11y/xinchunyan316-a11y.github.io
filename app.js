@@ -206,7 +206,10 @@ function createPortfolioTransition(directoryFrame) {
   const previewReady = (event) => {
     if (!state.page || event.source !== state.page.contentWindow) return false;
     if (event.data?.type !== 'portfolio-preview-ready') return true;
-    if (event.data.href === state.page.src) state.ready = true;
+    if (event.data.href === state.page.src) {
+      state.ready = true;
+      directoryFrame.contentWindow?.postMessage({ type: 'portfolio-preview-ready', entryKey: state.entryKey }, '*');
+    }
     return true;
   };
   const screenReady = (data) => {

@@ -987,6 +987,12 @@
     paintBody(t, a);
   }
   function paintBody(t, a) {
+    if (portfolioTransition.active) {
+      const warmup = portfolioTransition.warmup;
+      if (portfolioTransition.phase === 'settling') drawPortfolioLoading(t, warmup?.entry.label || '作品');
+      else drawPortfolioArtwork(warmup);
+      return;
+    }
     if (isBooting()) { bootScreen(tc, TW, TH, t - S.bootAt, true); return; }
     tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalAlpha = 1; tc.textAlign = 'center'; tc.textBaseline = 'middle';
     if (!S.booted) { tc.fillStyle = '#000'; tc.fillRect(0, 0, TW, TH); }
@@ -995,6 +1001,45 @@
       tc.fillText('改回第一版', TW / 2, TH / 2);
     }
     tc.textAlign = 'left'; tc.textBaseline = 'alphabetic'; tc.globalAlpha = 1;
+  }
+  function drawPortfolioLoading(t, title) {
+    tc.setTransform(1, 0, 0, 1, 0, 0);
+    tc.globalAlpha = 1;
+    const bg = tc.createLinearGradient(0, 0, TW, TH);
+    bg.addColorStop(0, '#f8f7f8'); bg.addColorStop(1, '#eee8ed');
+    tc.fillStyle = bg; tc.fillRect(0, 0, TW, TH);
+    tc.fillStyle = '#f04b9b'; tc.fillRect(0, 0, TW, 8);
+    tc.strokeStyle = '#e8d7e2'; tc.lineWidth = 8;
+    tc.beginPath(); tc.arc(TW / 2, 194, 54, 0, Math.PI * 2); tc.stroke();
+    if (!reduced) {
+      tc.strokeStyle = '#e94a9d'; tc.lineWidth = 8; tc.lineCap = 'round';
+      tc.beginPath(); tc.arc(TW / 2, 194, 54, t * 3, t * 3 + Math.PI * 1.15); tc.stroke();
+      tc.lineCap = 'butt';
+    } else {
+      tc.fillStyle = '#e94a9d'; tc.beginPath(); tc.arc(TW / 2, 194, 8, 0, Math.PI * 2); tc.fill();
+    }
+    tc.textAlign = 'center'; tc.textBaseline = 'middle';
+    tc.fillStyle = '#29242b'; font(tc, 700, 35); tc.fillText('正在读取作品', TW / 2, 299);
+    tc.fillStyle = '#a36b8b'; font(tc, 500, 18); tc.fillText(title, TW / 2, 344);
+    tc.fillStyle = '#d5becd'; tc.fillRect(258, 389, 284, 3);
+    const run = reduced ? 142 : (t * 105) % 344 - 60;
+    tc.fillStyle = '#e94a9d'; tc.fillRect(Math.max(258, 258 + run), 389, Math.max(0, Math.min(542, 258 + run + 66) - Math.max(258, 258 + run)), 3);
+    tc.textAlign = 'left'; tc.textBaseline = 'alphabetic';
+  }
+  function drawPortfolioArtwork(warmup) {
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalAlpha = 1;
+    tc.fillStyle = '#faf9f6'; tc.fillRect(0, 0, TW, TH);
+    const image = warmup?.artwork;
+    if (image?.naturalWidth) {
+      const sourceHeight = Math.min(image.naturalHeight, image.naturalWidth * TH / TW);
+      const sourceWidth = sourceHeight * TW / TH;
+      tc.drawImage(image, (image.naturalWidth - sourceWidth) / 2, 0, sourceWidth, sourceHeight, 0, 0, TW, TH);
+    } else {
+      tc.fillStyle = '#e94a9d'; tc.fillRect(0, 0, TW, 8);
+      tc.textAlign = 'center'; tc.textBaseline = 'middle';
+      tc.fillStyle = '#29242b'; font(tc, 700, 46); tc.fillText(warmup?.entry.label || '作品集', TW / 2, TH / 2);
+      tc.textAlign = 'left'; tc.textBaseline = 'alphabetic';
+    }
   }
   let popped = false; const rise = [{ v: 0, s: 0, k: 70 }, { v: 0, s: 0, k: 42 }]; // each sheet springs up for the pop-out card animation
   const look = { x: 0, y: 0, tx: 0, ty: 0 }; // the pointer anywhere on the page, -1..1
@@ -2014,31 +2059,43 @@
   const discInteraction = { selected: null, dragging: false, placed: false, bayVisible: false, x: 0, y: 0, proximity: 0, dock: 0, dockX: 0, dockY: 0, dropRadius: 0, dockedAt: 0 };
   const pixelPortfolioHref = (page) => EMBED && embedParams.has('pixel') ? `${page}?from=pixel` : page;
   const portfolioRoutes = {
-    gallery: { href: pixelPortfolioHref('portfolio.html') },
-    'gallery-2': { href: pixelPortfolioHref('portfolio-2.html') },
-    'gallery-3': { href: pixelPortfolioHref('portfolio-3.html') },
+    gallery: { href: pixelPortfolioHref('portfolio.html'), image: 'assets/portfolio/4-1.png', label: '蚂蚁摄影' },
+    'gallery-2': { href: pixelPortfolioHref('portfolio-2.html'), image: 'assets/portfolio-2/1-display.jpg?v=1', label: '叮咚买菜' },
+    'gallery-3': { href: pixelPortfolioHref('portfolio-3.html'), image: 'assets/portfolio-3/1.png?v=1', label: '票星球' },
   };
-  const portfolioTransition = { active: false, phase: 'idle', route: '', entryKey: '', warmup: null, startedAt: 0, screenStartedAt: 0, zoomStartedAt: 0, alignedAt: 0, startQuad: null, freezeLidAngle: null, freezeRigPose: null, navigating: false };
+  const portfolioTransition = { active: false, phase: 'idle', route: '', entryKey: '', warmup: null, startedAt: 0, artworkAt: 0, screenStartedAt: 0, zoomStartedAt: 0, alignedAt: 0, startQuad: null, freezeLidAngle: null, freezeRigPose: null, navigating: false };
   const transitionRoot = document.getElementById('portfolio-transition');
   const transitionPlane = document.getElementById('portfolio-transition-plane');
   let transitionPage = document.getElementById('portfolio-transition-page');
   let transitionWarmup = null;
+  const updateWarmupReady = (warmup) => {
+    warmup.pageReady = warmup.previewReady && warmup.artReady;
+  };
   addEventListener('message', (event) => {
-    if (!transitionWarmup || event.source !== transitionPage.contentWindow) return;
-    if (event.data?.type !== 'portfolio-preview-ready' || event.data.href !== new URL(transitionWarmup.entry.href, location.href).href) return;
-    transitionWarmup.pageReady = true;
+    if (!transitionWarmup || event.data?.type !== 'portfolio-preview-ready') return;
+    if (EMBED && parent !== window) {
+      if (event.source !== parent || event.data.entryKey !== transitionWarmup.entryKey) return;
+    } else if (event.source !== transitionPage.contentWindow || event.data.href !== new URL(transitionWarmup.entry.href, location.href).href) return;
+    transitionWarmup.previewReady = true;
+    updateWarmupReady(transitionWarmup);
   });
   function preparePortfolioTransition(entryKey) {
     const entry = portfolioRoutes[entryKey];
     if (!entry || !transitionPlane) return null;
     if (transitionWarmup && transitionWarmup.entryKey === entryKey) return transitionWarmup;
-    const warmup = { entryKey, entry, pageReady: false };
+    const warmup = { entryKey, entry, previewReady: false, artReady: false, pageReady: false, artwork: null };
     transitionWarmup = warmup;
+    const artwork = new Image();
+    artwork.src = entry.image;
+    artwork.decode().catch(() => {}).then(() => {
+      warmup.artwork = artwork.naturalWidth ? artwork : null;
+      warmup.artReady = true;
+      updateWarmupReady(warmup);
+    });
     if (EMBED && parent !== window) {
       // The parent already preloads the full-size destination. Do not load a
       // second, invisible copy inside the computer iframe.
       parent.postMessage({ type: 'portfolio-warmup', entryKey }, '*');
-      warmup.pageReady = true;
       return warmup;
     }
     // Keep the iframe's layout viewport identical to the eventual top-level page.
@@ -2064,6 +2121,7 @@
     portfolioTransition.entryKey = warmup.entryKey;
     portfolioTransition.warmup = warmup;
     portfolioTransition.startedAt = performance.now();
+    portfolioTransition.artworkAt = 0;
     portfolioTransition.screenStartedAt = 0;
     portfolioTransition.zoomStartedAt = 0;
     portfolioTransition.alignedAt = 0;
@@ -2073,6 +2131,7 @@
     portfolioTransition.navigating = false;
     document.documentElement.classList.add('portfolio-transitioning');
     document.body.classList.add('portfolio-transitioning');
+    drawTop();
     return true;
   }
   function navigateToPortfolio() {
@@ -2107,16 +2166,19 @@
     if (portfolioTransition.phase === 'settling') {
       // Show the destination only after the optical cover has seated completely.
       if (dvdCoverPivot.rotation.x !== 0) return;
-      if (reduced) {
-        navigateToPortfolio();
-        return;
-      }
       // If preview loading is blocked, the destination remains reachable directly.
-      if (now - portfolioTransition.startedAt > 10000) {
+      if (now - portfolioTransition.startedAt > 15000) {
         navigateToPortfolio();
         return;
       }
       if (!screenVisible || !warmup.pageReady) return;
+      portfolioTransition.phase = 'artwork';
+      portfolioTransition.artworkAt = now;
+      drawTop();
+      return;
+    }
+    if (portfolioTransition.phase === 'artwork') {
+      if (!screenVisible || now - portfolioTransition.artworkAt < (reduced ? 120 : 420)) return;
       portfolioTransition.startQuad = screenQuad.map(({ x, y }) => ({ x, y }));
       portfolioTransition.screenStartedAt = now;
       portfolioTransition.freezeLidAngle = lidAngle;
@@ -2781,7 +2843,8 @@
     else if (!reduced && S.booted && lit > 0.05) { // the top screen is alive
       // Upload the screen every frame only while its content changes. A static screen refreshes once a second on every device.
       const nowS = now / 1000, live = performance.now() / 1000 - S.changed < 1.0 || isBooting() || music.on || padDrag || (S.toast && performance.now() / 1000 < S.toast.until) || performance.now() / 1000 - secret.at < SECRET_FOR + 0.2;
-      if (live || nowS - topDrawn > 1) { drawTop(); topDrawn = nowS; }
+      const loadingProject = portfolioTransition.active && portfolioTransition.phase === 'settling';
+      if (loadingProject ? nowS - topDrawn > 1 / 24 : live || nowS - topDrawn > 1) { drawTop(); topDrawn = nowS; }
     }
     if (isBooting()) drawBottom();
 
@@ -2875,6 +2938,6 @@
   if (EMBED && parent !== window) parent.postMessage({ type: 'directory-render-ready' }, '*');
 
   // small hook so the page can be driven from the console / tests
-  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId, debugDrive: () => ({ x: discInteraction.dockX, y: discInteraction.dockY, radius: discInteraction.dropRadius, proximity: discInteraction.proximity, dragging: discInteraction.dragging, placed: discInteraction.placed, phase: portfolioTransition.phase }) };
+  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId, debugDrive: () => ({ x: discInteraction.dockX, y: discInteraction.dockY, radius: discInteraction.dropRadius, proximity: discInteraction.proximity, dragging: discInteraction.dragging, placed: discInteraction.placed, phase: portfolioTransition.phase, pageReady: portfolioTransition.warmup?.pageReady || false }) };
 })();
 

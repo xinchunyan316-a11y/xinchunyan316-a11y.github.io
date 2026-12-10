@@ -141,6 +141,13 @@ async function main() {
       const insertedAt = Date.now();
       await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: drive.x, y: drive.y, button: 'left', clickCount: 1 });
       console.log('Drive after release', await driveState());
+      assert.equal((await driveState()).phase, 'settling', 'computer should show its loading screen after disc insertion');
+      const loadingShot = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, 'portfolio-loading-phase.png'), Buffer.from(loadingShot.data, 'base64'));
+      await until('document.querySelector(".directory-frame").contentWindow.__handheld.debugDrive().phase === "artwork"', 15000);
+      console.log('Project artwork appeared in', Date.now() - insertedAt, 'ms');
+      const artworkShot = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, 'portfolio-artwork-phase.png'), Buffer.from(artworkShot.data, 'base64'));
       await until('location.pathname.endsWith("/portfolio-2.html")', 8000);
       console.log('Real disc to project', Date.now() - insertedAt, 'ms');
       return;
