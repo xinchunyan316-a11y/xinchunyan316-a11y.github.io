@@ -76,7 +76,7 @@ async function main() {
     const until = async (expression, timeout = 25000) => {
       const start = Date.now();
       while (Date.now() - start < timeout) {
-        if (await evaluate(expression)) return;
+        try { if (await evaluate(expression)) return; } catch { /* navigation may replace the execution context */ }
         await wait(200);
       }
       throw new Error(`Timed out: ${expression}`);
@@ -123,19 +123,21 @@ async function main() {
     const homeUrl = await evaluate('location.href');
     const projectUrl = new URL('nintendo-3ds-website/portfolio-2.html?from=site', homeUrl).href;
     await call('Page.navigate', { url: projectUrl });
-    await wait(800);
+    await until('document.querySelector(".back-link")?.href.endsWith("#directory")', 25000);
     const returnUrl = await evaluate('document.querySelector(".back-link").href');
     console.log('Project return link', returnUrl);
     await call('Page.navigate', { url: returnUrl });
     await wait(1200);
     await until('window.__siteLoaderFinished === true', 25000);
     await until('document.querySelector("#hero-lanyard").classList.contains("is-ready")', 20000);
-    await wait(700);
+    await until('(() => {const r=document.querySelector(".lanyard-hit-target")?.getBoundingClientRect();return !!r && r.width>50 && r.top<innerHeight-100 && r.bottom>100})()', 5000);
     console.log('Lanyard after project', await evaluate(lanyardState));
     const hitRect = await evaluate('(() => { const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()');
     console.log('Lanyard pointer state', await evaluate('(() => {const h=document.querySelector("#hero-lanyard"),t=h.querySelector(".lanyard-hit-target"),r=t.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {classes:h.className,pointerEvents:getComputedStyle(t).pointerEvents,element:e?.className,transform:getComputedStyle(h).transform,finishedAt:window.__siteLoaderFinishedAt,now:performance.now()}})()'));
+    await evaluate('(() => {const t=document.querySelector(".lanyard-hit-target");window.__dragDebug={downs:0,captured:false};t.addEventListener("pointerdown",()=>window.__dragDebug.downs++,{capture:true,once:true});const original=t.setPointerCapture.bind(t);t.setPointerCapture=(id)=>{window.__dragDebug.captured=true;return original(id)};})()');
     await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hitRect.x, y: hitRect.y });
     await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: hitRect.x, y: hitRect.y, button: 'left', clickCount: 1 });
+    console.log('Lanyard press', await evaluate('window.__dragDebug'));
     await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hitRect.x - 90, y: hitRect.y + 65, button: 'left', buttons: 1 });
     await wait(350);
     const draggedRect = await evaluate('(() => { const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()');
@@ -145,7 +147,7 @@ async function main() {
     await evaluate('window.scrollTo({top:document.querySelector("#directory").offsetTop + 450,behavior:"instant"})');
     await wait(500);
     await call('Page.navigate', { url: projectUrl });
-    await wait(800);
+    await until('document.querySelector(".back-link")?.href.endsWith("#directory")', 25000);
     const history = await call('Page.getNavigationHistory');
     await call('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
     await wait(1000);

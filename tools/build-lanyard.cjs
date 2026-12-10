@@ -58,7 +58,10 @@ replace('const raycaster = new THREE.Raycaster();', `const syncAnchorToCover = (
       }
       if (!sim.grab && !returning) start();
     };
-    const onScroll = () => syncAnchorToCover();
+    const onScroll = () => {
+      syncAnchorToCover();
+      refreshVisibility();
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
 
     const raycaster = new THREE.Raycaster();`);
@@ -138,7 +141,21 @@ replace('press = { x: event.clientX, y: event.clientY, time: performance.now(), 
 replace('if (sim.grab) {\n        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;', 'if (sim.grab) {\n        dragPointerY = event.clientY;\n        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;');
 replace('if (!sim.grab) return;\n      sim.grab = null;', 'if (!sim.grab) return;\n      syncAnchorToCover();\n      sim.grab = null;');
 replace('sim.grab = null;\n      if (press && event.type === \'pointerup\'', "sim.grab = null;\n      dragPointerY = null;\n      if (!press) beginReturn();\n      if (press && event.type === 'pointerup'");
-replace('if (!hit) return;\n      sim.grab = {', "if (!hit) return;\n      settleTime = 0;\n      if (returning) {\n        document.documentElement.style.scrollBehavior = returning.scrollBehavior;\n        returning = null;\n        sim.rest = naturalRest;\n      }\n      sim.grab = {");
+replace('if (!hit) return;\n      sim.grab = {', "if (!hit) return;\n      visible = true;\n      settleTime = 0;\n      if (returning) {\n        document.documentElement.style.scrollBehavior = returning.scrollBehavior;\n        returning = null;\n        sim.rest = naturalRest;\n      }\n      sim.grab = {");
+replace(`const intersectionObserver = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+    });
+    intersectionObserver.observe(container);`, `const coverIsNearViewport = () => {
+      const rect = document.getElementById('home').getBoundingClientRect();
+      return rect.bottom > -100 && rect.top < innerHeight + 100;
+    };
+    const refreshVisibility = () => {
+      visible = !document.hidden && (coverIsNearViewport() || !!sim.grab || !!returning);
+      if (visible) start();
+    };`);
+replace("const onVisibility = () => {\n      if (!document.hidden) start();\n    };", "const onVisibility = () => refreshVisibility();");
+replace('intersectionObserver.disconnect();', '');
 replace("document.removeEventListener('visibilitychange', onVisibility);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);");
 replace("document.addEventListener('visibilitychange', onVisibility);", `document.addEventListener('visibilitychange', onVisibility);
     const restoreFromPage = () => {
@@ -152,7 +169,7 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
       dragPointerY = null;
       sim.rest = naturalRest;
       sim.lengths.fill(sim.rest);
-      visible = true;
+      visible = !document.hidden && coverIsNearViewport();
       resize();
       syncAnchorToCover();
       placeHanging(sim, layout, false);
@@ -160,7 +177,12 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
       start();
       host.classList.remove('is-restoring');
     };
-    const onPageHide = () => host.classList.add('is-restoring');
+    const onPageHide = () => {
+      visible = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      host.classList.add('is-restoring');
+    };
     const onPageShow = () => requestAnimationFrame(() => requestAnimationFrame(restoreFromPage));
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);`);
