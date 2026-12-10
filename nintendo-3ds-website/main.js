@@ -565,9 +565,18 @@
 
   // Screen look: a light system UI, like a handheld's own menus. White tiles, hairlines, dark text, one teal highlight.
   const INK = '#2a2d33', MUTE = '#7a808a', SOFT = '#4a4f57', LINE = '#d6dae0', TILE = '#ffffff', ACC = '#1aa3b3', TINT = '#e3f4f6';
-  const PICS = {};
-  Object.keys(window.STICKERS || {}).forEach((k) => { const im = new Image(); im.onload = () => redraw(); im.src = window.STICKERS[k]; PICS[k] = im; });
-  const pic = (k) => (k && PICS[k] && PICS[k].naturalWidth ? PICS[k] : null);
+  const PICS = Object.create(null);
+  Object.keys(window.STICKERS || {}).forEach((k) => { PICS[k] = null; });
+  const pic = (k) => {
+    if (!k || !Object.prototype.hasOwnProperty.call(PICS, k)) return null;
+    if (!PICS[k]) {
+      const im = new Image();
+      PICS[k] = im;
+      im.onload = () => redraw();
+      im.src = window.STICKERS[k];
+    }
+    return PICS[k].naturalWidth ? PICS[k] : null;
+  };
 
   // Layered top-screen rendering keeps the artwork ready for the pop-out card animation.
   let pass = -1;
@@ -1197,7 +1206,7 @@
   }
 
   /* ======================= the 3D model ======================= */
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 400);
@@ -2597,23 +2606,41 @@
 
   let last = t0, topDrawn = 0, ent = reduced ? 1 : 0, entT = -1;
   if (!reduced) canvas.style.opacity = 0; else loaded();
+  let frameActive = !EMBED || parent === window;
+  let frameId = 0;
+  const requestFrame = () => {
+    if (!frameActive || document.hidden || frameId) return;
+    last = performance.now();
+    frameId = requestAnimationFrame(frame);
+  };
+  if (EMBED && parent !== window) addEventListener('message', (event) => {
+    if (event.source !== parent || event.data?.type !== 'directory-render-state') return;
+    frameActive = event.data.active === true;
+    if (frameActive) requestFrame();
+    else if (frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+    else requestFrame();
+  });
   function frame(now) {
-    requestAnimationFrame(frame);
+    frameId = 0;
+    if (!frameActive || document.hidden) return;
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // rAF time can precede t0
     const t = Math.max(0, (now - t0) / 1000);
     const k = 1 - Math.exp(-dt * 5);
+    const pageProgress = phone.matches ? 0 : scrollP();
 
-    lidTarget = portfolioTransition.active ? OPEN : OPEN * THREE.MathUtils.smoothstep(scrollP(), 0.04, 0.9); // the scrollbar is the hinge; a disc transfer pins it open
-    if (!reduced && !portfolioTransition.active && scrollP() < 0.001 && !drag && ent >= 1) { const w = (t - 3.2) % 4.5; if (t > 3.2 && w < 1.1) lidTarget += Math.sin(w / 1.1 * Math.PI) * 0.16; } // closed and untouched: the lid lifts a crack every few seconds
+    lidTarget = portfolioTransition.active ? OPEN : OPEN * THREE.MathUtils.smoothstep(pageProgress, 0.04, 0.9); // the scrollbar is the hinge; a disc transfer pins it open
+    if (!reduced && !portfolioTransition.active && pageProgress < 0.001 && !drag && ent >= 1) { const w = (t - 3.2) % 4.5; if (t > 3.2 && w < 1.1) lidTarget += Math.sin(w / 1.1 * Math.PI) * 0.16; } // closed and untouched: the lid lifts a crack every few seconds
     lidAngle = portfolioTransition.freezeLidAngle !== null ? portfolioTransition.freezeLidAngle : reduced ? lidTarget : lidAngle + (lidTarget - lidAngle) * (1 - Math.exp(-dt * 8));
     const o = openness();
-    if (EMBED) reportDirectoryState(portfolioTransition.active || now < openRequestUntil || scrollP() > 0.01 || o > 0.12 || discTravel > 0.01);
+    if (EMBED) reportDirectoryState(portfolioTransition.active || now < openRequestUntil || pageProgress > 0.01 || o > 0.12 || discTravel > 0.01);
     if (o < 0.6 && !portfolioTransition.active) dvdCoverTarget = 0; // stow the optical cover before the main lid shuts over it
     if (portfolioTransition.active) dvdCoverTarget = !reduced && now - portfolioTransition.startedAt < 380 ? 1 : 0;
     const coverSpeed = o < 0.6 ? 16 : 8;
     dvdCoverPivot.rotation.x += (dvdCoverTarget * -1.25 - dvdCoverPivot.rotation.x) * (reduced ? 1 : 1 - Math.exp(-dt * coverSpeed));
     if (dvdCoverTarget === 0 && Math.abs(dvdCoverPivot.rotation.x) < 0.008) dvdCoverPivot.rotation.x = 0;
-    const pageProgress = phone.matches ? 0 : scrollP();
     const sceneProgress = THREE.MathUtils.smoothstep(pageProgress, 0.015, 0.72);
     discReveal += (pageProgress - discReveal) * (reduced ? 1 : 1 - Math.exp(-dt * 4.5));
     discTravel = THREE.MathUtils.smoothstep(discReveal, 0.06, 0.74);
@@ -2627,7 +2654,7 @@
       autoMotionBlend = 0;
     }
     if (discLoop) discLoop.style.opacity = discInteraction.placed || discTravel > 0 ? '1' : '0';
-    const discWidth = Math.min(500, Math.max(130, innerWidth * 0.35));
+    const discWidth = Math.min(phone.matches ? 230 : 500, Math.max(130, innerWidth * 0.35));
     const orbitRadius = Math.min(innerWidth * 0.5, Math.max(displayHeight() * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
     const orbitX = innerWidth * 1.14, orbitY = displayHeight() * 0.5 + embedOffset;
     const hoveringDisc = discItems.some((disc) => disc.matches(':hover'));
@@ -2663,7 +2690,7 @@
         disc.style.pointerEvents = 'auto';
         disc.style.opacity = '1';
         disc.style.zIndex = '4';
-        const bayFitScale = Math.min(1.06, discInteraction.dropRadius * 2 / Math.max(1, disc.offsetWidth));
+        const bayFitScale = Math.min(1.06, discInteraction.dropRadius * 2 / discWidth);
         const dragScale = 1.06 + (bayFitScale - 1.06) * THREE.MathUtils.smoothstep(discInteraction.proximity, 0.02, 0.9);
         disc.style.transform = `translate3d(${discInteraction.x}px, ${discInteraction.y}px, 0) translate(-50%, -50%) scale(${dragScale})`;
         return;
@@ -2715,7 +2742,7 @@
     }
     if (!S.booted && o > 0.7) { S.booted = true; S.bootAt = reduced ? -1e9 : performance.now() / 1000; redraw(); if (!reduced) { S.changed = S.bootAt + BOOT; setTimeout(() => { drawTop(); drawBottom(); }, BOOT * 1000 + 40); } }
     document.body.classList.toggle('open', o > 0.9);
-    document.body.classList.toggle('moved', scrollP() > 0.01 || o > 0.3);
+    document.body.classList.toggle('moved', pageProgress > 0.01 || o > 0.3);
     if (introEl) introEl.style.opacity = Math.max(0, 1 - o * 2.5);
     lid.rotation.x = -lidAngle;
     zoom();
@@ -2795,11 +2822,11 @@
     discVisibilityRay.set(camera.position, discVisibilityDirection.negate());
     discVisibilityRay.near = 0.025;
     discVisibilityRay.far = Math.max(0.026, bayViewDistance - 0.045);
-    const bayOccluded = discVisibilityRay.intersectObjects(discOccluders, false).length > 0;
+    const bayOccluded = !!discInteraction.selected && discVisibilityRay.intersectObjects(discOccluders, false).length > 0;
     const driveCoverOpen = dvdCoverPivot.rotation.x < -0.65;
     discInteraction.bayVisible = bayInView && quadInView && bayFacesCamera && !bayOccluded && driveCoverOpen;
     if (discInteraction.placed && discInteraction.selected) {
-      const disc = discInteraction.selected, width = Math.max(1, disc.offsetWidth), height = Math.max(1, disc.offsetHeight);
+      const disc = discInteraction.selected, width = discWidth, height = discWidth;
       const quad = discQuadScreen.map((point) => ({ x: (point.x * 0.5 + 0.5) * innerWidth, y: embedOffset + (-point.y * 0.5 + 0.5) * displayHeight() }));
       const matrix = discPerspectiveMatrix(width, height, quad);
       const visible = discInteraction.bayVisible && !!matrix;
@@ -2832,10 +2859,13 @@
       if (u.press > 0.001) { u.press *= Math.exp(-dt * 12); b.position.y = u.y0 - 0.09 * u.press; }
     }
     renderer.render(scene, camera);
+    frameId = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  requestFrame();
+  if (EMBED && parent !== window) parent.postMessage({ type: 'directory-render-ready' }, '*');
 
   // small hook so the page can be driven from the console / tests
-  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props };
+  window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId };
 })();
+
 

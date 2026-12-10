@@ -46,7 +46,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let finished = false;
   let flashing = false;
-  let pageReady = document.readyState === 'complete';
+  let coverReady = document.readyState !== 'loading';
   let frameId = 0;
   const finish = () => {
     if (finished) return;
@@ -68,20 +68,20 @@
     setTimeout(finish, 1300);
   };
   const maybeFlash = () => {
-    if (pageReady && performance.now() - startedAt >= 3200) flash();
+    if (coverReady && performance.now() - startedAt >= 1500) flash();
   };
   const updatePercent = (now) => {
     if (flashing || finished) return;
-    const progress = Math.min(100, Math.floor((now - startedAt) / 27));
+    const progress = Math.min(99, Math.floor((now - startedAt) / 15));
     percent.textContent = String(Math.max(0, progress)).padStart(3, '0') + '%';
     maybeFlash();
     if (!flashing) frameId = requestAnimationFrame(updatePercent);
   };
   if (openingSite) frameId = requestAnimationFrame(updatePercent);
   else finish();
-  addEventListener('load', () => { pageReady = true; maybeFlash(); }, { once: true });
+  addEventListener('DOMContentLoaded', () => { coverReady = true; maybeFlash(); }, { once: true });
   addEventListener('pageshow', (event) => { if (event.persisted) finish(); });
-  setTimeout(flash, 6500);
+  setTimeout(flash, 4500);
 })();
 </script>
 <div class="grain" aria-hidden="true"></div><header class="top"><a class="wordmark" href="#home">信春燕<span>®</span></a><nav><span class="nav-pill" aria-hidden="true"></span><a href="#directory">作品目录</a><a href="#contact">联系</a></nav><a class="availability" href="#contact"><i></i> 开放合作</a></header><div class="hero-lanyard is-awaiting-drop" id="hero-lanyard" aria-label="可拖动到其他板块、松手返回封面的信春燕设计师吊牌"><div class="lanyard-fallback" aria-hidden="true"><i class="lanyard-fallback-strap"></i><div class="lanyard-fallback-card"><small><span>XIN CHUNYAN</span><b>© 2026</b></small><img src="assets/xin-chunyan-portrait.png" alt="信春燕的照片"><strong>信春燕</strong><dl><div><dt>学校</dt><dd>福州大学（211）</dd></div><div><dt>专业</dt><dd>数字媒体艺术</dd></div><div><dt>毕业时间</dt><dd>28年本科毕业</dd></div></dl></div></div></div>
@@ -105,7 +105,7 @@
 <section class="console-directory" id="directory" aria-label="可交互主机目录">
   <div class="directory-handoff" aria-hidden="true"><svg viewBox="0 0 1200 170" preserveAspectRatio="none"><path class="directory-handoff-line" pathLength="1" d="M600 -8 C620 42 538 42 484 67 S438 98 389 126"/><path class="directory-handoff-arrow" d="M418 113 389 126 398 98"/></svg></div>
   <div class="directory-intro" aria-hidden="true"><strong><b style="--glyph-order:0">作</b><b style="--glyph-order:1">品</b><b style="--glyph-order:2">目</b><b style="--glyph-order:3">录</b></strong><i></i></div>
-  <iframe class="directory-frame" data-src="nintendo-3ds-website/index.html?embed=1" title="信春燕的可交互主机目录" loading="eager" allow="fullscreen"></iframe>
+  <iframe class="directory-frame" data-src="nintendo-3ds-website/index.html?embed=1&amp;v=perf1" title="信春燕的可交互主机目录" loading="eager" allow="fullscreen"></iframe>
 </section>
 
 <section class="contact section" id="contact">
@@ -126,7 +126,8 @@
   </div>
   <div class="contact-bottom"><a href="#home">回到顶部 ↑</a></div>
 </section>
-</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=directory20"></script><script src="delight.js?v=directory21"></script><script src="lanyard.bundle.js?v=12"></script></body></html>
+</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=perf1"></script><script src="delight.js?v=directory21"></script><script src="lanyard.bundle.js?v=12"></script></body></html>
+
 
 
 

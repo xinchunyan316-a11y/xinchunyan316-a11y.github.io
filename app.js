@@ -41,6 +41,12 @@ if (directoryFrame) {
   window.addEventListener('message', (event) => {
     if (portfolioTransition.previewReady(event)) return;
     if (event.source !== directoryFrame.contentWindow) return;
+    if (event.data?.type === 'directory-render-ready') {
+      directoryLoaded = true;
+      lastRenderState = null;
+      updateDirectoryRenderState();
+      return;
+    }
     if (event.data?.type === 'directory-state') {
       setDirectoryOpen(event.data.open === true);
       return;
@@ -100,7 +106,47 @@ if (directoryFrame) {
       : delta;
     scrollParentBy(travel);
   });
-  directoryFrame.src = directoryUrl.href;
+  let directoryStarted = false;
+  let directoryLoaded = false;
+  let lastRenderState = null;
+  const updateDirectoryRenderState = () => {
+    if (!directoryLoaded || document.visibilityState === 'hidden') {
+      if (directoryLoaded && lastRenderState !== false) {
+        lastRenderState = false;
+        directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active: false }, '*');
+      }
+      return;
+    }
+    const center = directoryFrame.getBoundingClientRect().top + topSpace + baseHeight * 0.5;
+    const active = center < innerHeight * 1.45 && center > -innerHeight * 0.45;
+    if (active === lastRenderState) return;
+    lastRenderState = active;
+    directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active }, '*');
+  };
+  let visibilityFrame = 0;
+  const queueDirectoryRenderState = () => {
+    if (visibilityFrame) return;
+    visibilityFrame = requestAnimationFrame(() => {
+      visibilityFrame = 0;
+      updateDirectoryRenderState();
+    });
+  };
+  directoryFrame.addEventListener('load', () => {
+    if (!directoryStarted) return;
+    directoryLoaded = true;
+    lastRenderState = null;
+    updateDirectoryRenderState();
+  });
+  addEventListener('scroll', queueDirectoryRenderState, { passive: true });
+  addEventListener('resize', queueDirectoryRenderState, { passive: true });
+  document.addEventListener('visibilitychange', queueDirectoryRenderState);
+  const startDirectory = () => {
+    if (directoryStarted) return;
+    directoryStarted = true;
+    directoryFrame.src = directoryUrl.href;
+  };
+  if (window.__siteLoaderFinished) startDirectory();
+  else addEventListener('site-loader-finished', startDirectory, { once: true });
 }
 
 function createPortfolioTransition(directoryFrame) {
@@ -389,3 +435,4 @@ document.querySelectorAll('.copy-contact').forEach(button => {
     }, 2200);
   });
 });
+
