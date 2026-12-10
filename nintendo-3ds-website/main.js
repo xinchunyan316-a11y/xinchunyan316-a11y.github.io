@@ -17,7 +17,7 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   scrollTo(0, 0);
   addEventListener('beforeunload', () => scrollTo(0, 0));
-  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); else scrollTo(0, 0); });
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]still\b/.test(location.search);
   const phone = matchMedia('(max-width: 700px) and (orientation: portrait)'); // phones get a close-up of the screens and larger type on them
   const onPhone = () => phone.matches;
@@ -2867,5 +2867,4 @@
   // small hook so the page can be driven from the console / tests
   window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId };
 })();
-
 

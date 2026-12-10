@@ -1,0 +1,122 @@
+const fs = require('node:fs');
+const http = require('node:http');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..');
+const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function freePort() {
+  const socket = net.createServer();
+  await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve));
+  const port = socket.address().port;
+  socket.close();
+  return port;
+}
+
+async function main() {
+  const server = http.createServer((req, res) => {
+    const relative = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+    fs.stat(file, (error, stat) => {
+      if (error || !stat.isFile()) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { 'Content-Type': `${mime[path.extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' });
+      fs.createReadStream(file).pipe(res);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const sitePort = server.address().port;
+  const siteUrl = process.argv[2] || `http://127.0.0.1:${sitePort}/`;
+  const debugPort = await freePort();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-site-smoke-'));
+  const browser = spawn(edge, [
+    '--headless=new', '--no-first-run', '--disable-extensions', '--enable-unsafe-swiftshader',
+    `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--window-size=1280,900',
+    siteUrl,
+  ], { windowsHide: true, stdio: 'ignore' });
+  let ws;
+  try {
+    let target;
+    for (let i = 0; i < 100; i++) {
+      try {
+        const pages = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
+        target = pages.find((page) => page.type === 'page' && page.url.startsWith(siteUrl));
+        if (target) break;
+      } catch { /* browser still starting */ }
+      await wait(100);
+    }
+    assert.ok(target, 'Edge did not start its debugging endpoint');
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    let id = 0;
+    const pending = new Map();
+    ws.onmessage = ({ data }) => {
+      const message = JSON.parse(data);
+      if (!message.id || !pending.has(message.id)) return;
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
+    };
+    const call = (method, params = {}) => new Promise((resolve, reject) => {
+      const requestId = ++id;
+      pending.set(requestId, { resolve, reject });
+      ws.send(JSON.stringify({ id: requestId, method, params }));
+    });
+    const evaluate = async (expression) => {
+      const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+      return result.result.value;
+    };
+    const until = async (expression, timeout = 25000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        if (await evaluate(expression)) return;
+        await wait(200);
+      }
+      throw new Error(`Timed out: ${expression}`);
+    };
+    await call('Runtime.enable');
+    await until('window.__siteLoaderFinished === true', 25000);
+    const coverMs = Math.round(await evaluate('performance.now()'));
+    console.log('Cover appeared in', coverMs, 'ms');
+    if (process.argv[2]) console.log('Navigation timing', await evaluate('({responseEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),domContentLoaded:Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),resources:performance.getEntriesByType("resource").filter(r=>/styles\\.css|app\\.js|lanyard\\.bundle/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))})'));
+    await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
+    if (process.argv[2]) console.log('Computer scripts', await evaluate('document.querySelector(".directory-frame").contentWindow.performance.getEntriesByType("resource").filter(r=>/three.min.js|JsBarcode|stickers.js|outer-decals.js|main.js/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))'));
+    await evaluate('window.scrollTo({top:document.querySelector("#contact").offsetTop,behavior:"instant"})');
+    await wait(600);
+    console.log('Offscreen check', await evaluate('({scrollY, contactTop:document.querySelector("#contact").offsetTop, frameTop:document.querySelector(".directory-frame").getBoundingClientRect().top, height:innerHeight, rendering:document.querySelector(".directory-frame").contentWindow.__handheld.isRendering()})'));
+    assert.equal(await evaluate('document.querySelector(".directory-frame").contentWindow.__handheld.isRendering()'), false, 'offscreen computer should stop rendering');
+    await evaluate('window.scrollTo({top:document.querySelector("#directory").offsetTop + 450,behavior:"instant"})');
+    await wait(800);
+    assert.equal(await evaluate('document.querySelector(".directory-frame").contentWindow.__handheld.isRendering()'), true, 'returning to computer should resume rendering');
+    await evaluate('document.querySelector(".directory-frame").contentWindow.__handheld.scrollOpen()');
+    const openingStartedAt = Date.now();
+    try {
+      await until('document.querySelector(".directory-frame").contentDocument.body.classList.contains("open")', 8000);
+    } catch (error) {
+      console.log('Opening state', await evaluate('(() => {const f=document.querySelector(".directory-frame"),w=f.contentWindow,d=f.contentDocument;return {parentScroll:scrollY,frameTop:f.getBoundingClientRect().top,frameScroll:w.scrollY,frameScrollMax:d.documentElement.scrollHeight-w.innerHeight,rendering:w.__handheld.isRendering(),body:d.body.className}})()'));
+      throw error;
+    }
+    console.log('Computer opened in', Date.now() - openingStartedAt, 'ms');
+    const state = await evaluate('({open:document.querySelector(".directory-frame").contentDocument.body.classList.contains("open"),discs:document.querySelector(".directory-frame").contentDocument.querySelectorAll(".disc-item").length})');
+    assert.equal(state.open, true, 'computer should open');
+    assert.equal(state.discs, 9, 'all discs should remain');
+    await evaluate('document.querySelector(".directory-frame").contentWindow.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:false}))');
+    assert.ok(await evaluate('document.querySelector(".directory-frame").contentWindow.scrollY > 0'), 'late page load must not reset an opened computer');
+    const screenshot = await call('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(__dirname, 'directory-integrated-after.png'), Buffer.from(screenshot.data, 'base64'));
+    console.log('PASS: cover, pause, resume, open, discs');
+  } finally {
+    ws?.close();
+    browser.kill();
+    server.close();
+  }
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });
