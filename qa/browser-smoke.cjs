@@ -133,6 +133,7 @@ async function main() {
     await wait(700);
     console.log('Lanyard after project', await evaluate(lanyardState));
     const hitRect = await evaluate('(() => { const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()');
+    console.log('Lanyard pointer state', await evaluate('(() => {const h=document.querySelector("#hero-lanyard"),t=h.querySelector(".lanyard-hit-target"),r=t.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {classes:h.className,pointerEvents:getComputedStyle(t).pointerEvents,element:e?.className,transform:getComputedStyle(h).transform,finishedAt:window.__siteLoaderFinishedAt,now:performance.now()}})()'));
     await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hitRect.x, y: hitRect.y });
     await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: hitRect.x, y: hitRect.y, button: 'left', clickCount: 1 });
     await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hitRect.x - 90, y: hitRect.y + 65, button: 'left', buttons: 1 });

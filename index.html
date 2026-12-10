@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=perf3">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=perf4">
 </head>
 <body>
 <div id="site-loader" role="status" aria-label="网站加载中"><div class="site-loader-frame"><div class="site-loader-screen"><span class="site-loader-percent" aria-hidden="true">000%</span><span class="site-loader-flash" aria-hidden="true"></span></div></div></div>
@@ -81,7 +81,11 @@
   if (openingSite) frameId = requestAnimationFrame(updatePercent);
   else finish();
   addEventListener('DOMContentLoaded', () => { coverReady = true; maybeFlash(); }, { once: true });
-  addEventListener('pageshow', (event) => { if (event.persisted) finish(); });
+  addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    finish();
+    document.getElementById('hero-lanyard')?.classList.remove('is-awaiting-drop', 'is-dropping');
+  });
   setTimeout(flash, 4500);
 })();
 </script>

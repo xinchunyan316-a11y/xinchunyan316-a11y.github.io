@@ -94,6 +94,7 @@ body{background-attachment:scroll}
 .hero-lanyard.is-ready .lanyard-fallback{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s ease}
 .hero-lanyard.is-awaiting-drop{transform:translate3d(0,-110vh,0)}
 .hero-lanyard.is-awaiting-drop .lanyard-hit-target{pointer-events:none}
+.hero-lanyard.is-awaiting-drop.is-ready .lanyard-hit-target{pointer-events:auto}
 .hero-lanyard.is-awaiting-drop.is-dropping{animation:lanyard-drop-in 1.6s both}
 @keyframes lanyard-drop-in{0%{transform:translate3d(0,-110vh,0)}58%{transform:translate3d(0,2.5vh,0)}76%{transform:translate3d(0,-1.1vh,0)}89%{transform:translate3d(0,.35vh,0)}100%{transform:translate3d(0,0,0)}}
 @media(prefers-reduced-motion:reduce){.hero-lanyard.is-awaiting-drop{transform:none}.hero-lanyard.is-awaiting-drop.is-dropping{animation:none}}
