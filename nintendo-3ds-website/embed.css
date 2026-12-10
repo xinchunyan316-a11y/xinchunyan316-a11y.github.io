@@ -31,7 +31,7 @@ html.embed .track {
   height: var(--track-height, 440vh);
 }
 html.embed .scrollcue {
-  top: calc(var(--embed-top-space, 0px) + var(--base-vh, 100svh) - 82px);
+  top: calc(var(--embed-top-space, 0px) + var(--base-vh, 100svh) + 8px);
   bottom: auto;
 }
 @media (max-width: 700px) {

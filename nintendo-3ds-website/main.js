@@ -2863,7 +2863,8 @@
     device.position.y += 6.6 * xView.u;                                       // exploded: the parts drop below, so the shell rides up to keep the stack in view
     rig.position.y = reduced ? 0 : Math.sin(t * 1.1) * 0.12 - 9 * (1 - eo) * (1 - eo);
     const s = 0.45 + 0.55 * eb;
-    rig.scale.setScalar(s * (1 + (1 - o) * (phone.matches ? -0.2 : 0.06)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
+    // Leave a visible margin around the closed lid inside the fixed-height canvas.
+    rig.scale.setScalar(s * (1 + (1 - o) * (phone.matches ? -0.2 : -0.05)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
     rig.scale.multiplyScalar(1 + 0.24 * discInteraction.dock);
     rig.position.x = (phone.matches ? 0 : -2.6 * xView.u - 5.5 * sceneProgress) * (1 - discInteraction.dock); // bring the console back to the middle while loading a disc
     if (portfolioTransition.freezeRigPose) {

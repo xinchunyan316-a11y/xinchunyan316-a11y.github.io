@@ -11,11 +11,16 @@ if (directoryFrame) {
     : 0;
   // The last disc can reach the bottom of the orbit before leaving the frame.
   const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
-  const directoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
+  const naturalDirectoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
+  // The closed canvas starts 120px below the section top. Keep its full height
+  // visible, plus breathing room below the console before the contact section.
+  const closedCanvasInset = 120;
+  const closedBottomSpace = 70;
   const closedHeight = window.innerWidth > 700
-    ? Math.max(baseHeight, Math.min(directoryHeight - 280, baseHeight + 150))
-    : Math.max(680, Math.min(directoryHeight - 60, baseHeight));
-  const closedOffset = Math.min(Math.max(0, topSpace - 120), Math.max(0, directoryHeight - closedHeight));
+    ? baseHeight + closedCanvasInset + closedBottomSpace
+    : Math.max(680, Math.min(naturalDirectoryHeight - 60, baseHeight));
+  const directoryHeight = Math.max(naturalDirectoryHeight, closedHeight + (window.innerWidth > 700 ? 80 : 0));
+  const closedOffset = Math.min(Math.max(0, topSpace - closedCanvasInset), Math.max(0, directoryHeight - closedHeight));
   const directorySection = directoryFrame.parentElement;
   directorySection.style.setProperty('--directory-height', `${directoryHeight}px`);
   directorySection.style.setProperty('--directory-open-height', `${directoryHeight}px`);
