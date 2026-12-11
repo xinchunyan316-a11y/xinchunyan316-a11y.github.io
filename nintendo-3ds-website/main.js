@@ -1029,8 +1029,8 @@
     tc.translate(cx, cy);
     tc.scale(1, .26);
     const bloom = tc.createRadialGradient(0, 0, 0, 0, 0, 245);
-    bloom.addColorStop(0, `rgba(26,88,255,${0.24 * pulse})`);
-    bloom.addColorStop(.38, `rgba(57,30,160,${0.18 * pulse})`);
+    bloom.addColorStop(0, `rgba(26,88,255,${0.34 * pulse})`);
+    bloom.addColorStop(.38, `rgba(57,30,160,${0.24 * pulse})`);
     bloom.addColorStop(1, 'rgba(5,2,33,0)');
     tc.fillStyle = bloom;
     tc.beginPath(); tc.arc(0, 0, 245, 0, Math.PI * 2); tc.fill();
@@ -1038,30 +1038,30 @@
 
     const ray = tc.createLinearGradient(TW / 2 - 215, 0, TW / 2 + 215, 0);
     ray.addColorStop(0, 'rgba(45,27,155,0)');
-    ray.addColorStop(.3, `rgba(83,45,210,${0.28 * pulse})`);
-    ray.addColorStop(.5, `rgba(81,133,255,${0.72 * pulse})`);
-    ray.addColorStop(.72, `rgba(91,62,225,${0.3 * pulse})`);
+    ray.addColorStop(.3, `rgba(83,45,210,${0.42 * pulse})`);
+    ray.addColorStop(.5, `rgba(81,133,255,${0.9 * pulse})`);
+    ray.addColorStop(.72, `rgba(91,62,225,${0.44 * pulse})`);
     ray.addColorStop(1, 'rgba(44,28,135,0)');
     tc.fillStyle = ray;
     tc.fillRect(TW / 2 - 215, cy - 2, 430, 4);
 
     const core = tc.createLinearGradient(cx - 115, 0, cx + 115, 0);
     core.addColorStop(0, 'rgba(56,66,255,0)');
-    core.addColorStop(.28, `rgba(69,176,255,${0.55 * pulse})`);
-    core.addColorStop(.52, `rgba(235,249,255,${0.94 * pulse})`);
-    core.addColorStop(.75, `rgba(44,117,255,${0.8 * pulse})`);
+    core.addColorStop(.28, `rgba(69,176,255,${0.72 * pulse})`);
+    core.addColorStop(.52, `rgba(235,249,255,${pulse})`);
+    core.addColorStop(.75, `rgba(44,117,255,${0.95 * pulse})`);
     core.addColorStop(1, 'rgba(51,24,170,0)');
     tc.beginPath();
     tc.moveTo(cx - 115, cy + 1);
     tc.quadraticCurveTo(cx - 8, cy - 14 - 7 * Math.sin(elapsed * 2), cx + 115, cy + 1);
     tc.strokeStyle = core;
-    tc.lineWidth = 6;
+    tc.lineWidth = 10;
     tc.lineCap = 'round';
     tc.shadowColor = '#367aff';
-    tc.shadowBlur = 20;
+    tc.shadowBlur = 28;
     tc.stroke();
     tc.shadowBlur = 0;
-    tc.lineWidth = 1.5;
+    tc.lineWidth = 2.5;
     tc.stroke();
 
     tc.beginPath();
