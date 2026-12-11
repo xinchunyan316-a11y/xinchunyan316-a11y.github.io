@@ -999,7 +999,7 @@
   function paintBody(t, a) {
     if (portfolioTransition.active) {
       const warmup = portfolioTransition.warmup;
-      if (portfolioTransition.phase === 'settling') drawPortfolioLoading(t, warmup?.entry.label || '作品');
+      if (portfolioTransition.phase === 'settling') drawPortfolioLoading(t);
       else drawPortfolioArtwork(warmup);
       return;
     }
@@ -1012,28 +1012,67 @@
     }
     tc.textAlign = 'left'; tc.textBaseline = 'alphabetic'; tc.globalAlpha = 1;
   }
-  function drawPortfolioLoading(t, title) {
+  function drawPortfolioLoading(t) {
+    const elapsed = reduced ? 0 : Math.max(0, t - portfolioTransition.startedAt / 1000);
+    const cx = TW / 2 + Math.sin(elapsed * 1.85) * 38;
+    const cy = TH / 2 - 10 + Math.sin(elapsed * 2.4) * 5;
+    const pulse = 0.82 + Math.sin(elapsed * 3.1) * 0.18;
     tc.setTransform(1, 0, 0, 1, 0, 0);
     tc.globalAlpha = 1;
-    const bg = tc.createLinearGradient(0, 0, TW, TH);
-    bg.addColorStop(0, '#f8f7f8'); bg.addColorStop(1, '#eee8ed');
-    tc.fillStyle = bg; tc.fillRect(0, 0, TW, TH);
-    tc.fillStyle = '#f04b9b'; tc.fillRect(0, 0, TW, 8);
-    tc.strokeStyle = '#e8d7e2'; tc.lineWidth = 8;
-    tc.beginPath(); tc.arc(TW / 2, 194, 54, 0, Math.PI * 2); tc.stroke();
-    if (!reduced) {
-      tc.strokeStyle = '#e94a9d'; tc.lineWidth = 8; tc.lineCap = 'round';
-      tc.beginPath(); tc.arc(TW / 2, 194, 54, t * 3, t * 3 + Math.PI * 1.15); tc.stroke();
-      tc.lineCap = 'butt';
-    } else {
-      tc.fillStyle = '#e94a9d'; tc.beginPath(); tc.arc(TW / 2, 194, 8, 0, Math.PI * 2); tc.fill();
-    }
+    tc.fillStyle = '#010107';
+    tc.fillRect(0, 0, TW, TH);
+    tc.save();
+    tc.globalCompositeOperation = 'screen';
+
+    // The reference video uses a narrow, breathing blue light on black.
+    tc.save();
+    tc.translate(cx, cy);
+    tc.scale(1, .26);
+    const bloom = tc.createRadialGradient(0, 0, 0, 0, 0, 245);
+    bloom.addColorStop(0, `rgba(26,88,255,${0.24 * pulse})`);
+    bloom.addColorStop(.38, `rgba(57,30,160,${0.18 * pulse})`);
+    bloom.addColorStop(1, 'rgba(5,2,33,0)');
+    tc.fillStyle = bloom;
+    tc.beginPath(); tc.arc(0, 0, 245, 0, Math.PI * 2); tc.fill();
+    tc.restore();
+
+    const ray = tc.createLinearGradient(TW / 2 - 215, 0, TW / 2 + 215, 0);
+    ray.addColorStop(0, 'rgba(45,27,155,0)');
+    ray.addColorStop(.3, `rgba(83,45,210,${0.28 * pulse})`);
+    ray.addColorStop(.5, `rgba(81,133,255,${0.72 * pulse})`);
+    ray.addColorStop(.72, `rgba(91,62,225,${0.3 * pulse})`);
+    ray.addColorStop(1, 'rgba(44,28,135,0)');
+    tc.fillStyle = ray;
+    tc.fillRect(TW / 2 - 215, cy - 2, 430, 4);
+
+    const core = tc.createLinearGradient(cx - 115, 0, cx + 115, 0);
+    core.addColorStop(0, 'rgba(56,66,255,0)');
+    core.addColorStop(.28, `rgba(69,176,255,${0.55 * pulse})`);
+    core.addColorStop(.52, `rgba(235,249,255,${0.94 * pulse})`);
+    core.addColorStop(.75, `rgba(44,117,255,${0.8 * pulse})`);
+    core.addColorStop(1, 'rgba(51,24,170,0)');
+    tc.beginPath();
+    tc.moveTo(cx - 115, cy + 1);
+    tc.quadraticCurveTo(cx - 8, cy - 14 - 7 * Math.sin(elapsed * 2), cx + 115, cy + 1);
+    tc.strokeStyle = core;
+    tc.lineWidth = 6;
+    tc.lineCap = 'round';
+    tc.shadowColor = '#367aff';
+    tc.shadowBlur = 20;
+    tc.stroke();
+    tc.shadowBlur = 0;
+    tc.lineWidth = 1.5;
+    tc.stroke();
+
+    tc.beginPath();
+    tc.arc(TW / 2, cy - 19, 48, elapsed * 1.6 - .7, elapsed * 1.6 + Math.PI * 1.05);
+    tc.strokeStyle = 'rgba(88,69,165,.24)';
+    tc.lineWidth = 2;
+    tc.stroke();
+    tc.restore();
     tc.textAlign = 'center'; tc.textBaseline = 'middle';
-    tc.fillStyle = '#29242b'; font(tc, 700, 35); tc.fillText('正在读取作品', TW / 2, 299);
-    tc.fillStyle = '#a36b8b'; font(tc, 500, 18); tc.fillText(title, TW / 2, 344);
-    tc.fillStyle = '#d5becd'; tc.fillRect(258, 389, 284, 3);
-    const run = reduced ? 142 : (t * 105) % 344 - 60;
-    tc.fillStyle = '#e94a9d'; tc.fillRect(Math.max(258, 258 + run), 389, Math.max(0, Math.min(542, 258 + run + 66) - Math.max(258, 258 + run)), 3);
+    tc.fillStyle = '#777789'; font(tc, 500, 16);
+    tc.fillText('Loading...', TW / 2, cy + 39);
     tc.textAlign = 'left'; tc.textBaseline = 'alphabetic';
   }
   function drawPortfolioArtwork(warmup) {
