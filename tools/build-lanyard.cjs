@@ -60,8 +60,12 @@ replace('const raycaster = new THREE.Raycaster();', `const syncAnchorToCover = (
       if (!sim.grab && !returning) start();
     };
     const onScroll = () => {
+      const wasVisible = visible;
       syncAnchorToCover();
       refreshVisibility();
+      // A large scroll can leave the cover in one frame. Paint the final,
+      // offscreen position before pausing the WebGL loop.
+      if (wasVisible && !visible) render();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -189,8 +193,13 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
     };
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);
-    window.addEventListener('lanyard-drop-complete', refreshVisibility);`);
-replace("document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('pagehide', onPageHide);\n      window.removeEventListener('pageshow', onPageShow);\n      window.removeEventListener('lanyard-drop-complete', refreshVisibility);\n      window.removeEventListener('scroll', onScroll);");
+    const onDropComplete = () => {
+      syncAnchorToCover();
+      refreshVisibility();
+      render();
+    };
+    window.addEventListener('lanyard-drop-complete', onDropComplete);`);
+replace("document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('pagehide', onPageHide);\n      window.removeEventListener('pageshow', onPageShow);\n      window.removeEventListener('lanyard-drop-complete', onDropComplete);\n      window.removeEventListener('scroll', onScroll);");
 replace('alive = false;\n      cancelAnimationFrame(raf);', "alive = false;\n      if (returning) document.documentElement.style.scrollBehavior = returning.scrollBehavior;\n      cancelAnimationFrame(raf);");
 replace('const render = () => {', `const hitCorner = new THREE.Vector3();
     const updateHitTarget = () => {

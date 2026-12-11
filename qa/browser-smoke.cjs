@@ -82,6 +82,63 @@ async function main() {
       throw new Error(`Timed out: ${expression}`);
     };
     await call('Runtime.enable');
+    if (process.env.SMOKE_RESPONSIVE) {
+      const [width, height] = process.env.SMOKE_RESPONSIVE.split('x').map(Number);
+      assert.ok(width > 0 && height > 0, 'SMOKE_RESPONSIVE must be WIDTHxHEIGHT');
+      await call('Page.enable');
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700, screenWidth: width, screenHeight: height });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: width < 700, maxTouchPoints: 5 });
+      await call('Page.reload', { ignoreCache: true });
+      await until('window.__siteLoaderFinished === true', 30000);
+      await until('!document.querySelector("#hero-lanyard").classList.contains("is-awaiting-drop")', 6000);
+      await wait(1800);
+      const rects = await evaluate('(() => {const names={hero:"#home",headline:".hero-headline",tagline:".hero-tagline",button:".hero-explore",lanyard:".lanyard-hit-target",directory:"#directory",contact:"#contact",contactTitle:".contact h2",phone:".contact-method:first-child .contact-value",email:".contact-method:last-child .contact-value",downloads:".contact-downloads",footer:"footer"};return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,rects:Object.fromEntries(Object.entries(names).map(([k,q])=>{const e=document.querySelector(q),r=e?.getBoundingClientRect();return [k,r?{x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)}:null]}))}})()');
+      console.log('Responsive baseline', JSON.stringify(rects));
+      assert.ok(rects.scrollWidth <= rects.width + 1, 'cover must not scroll horizontally');
+      assert.ok(rects.rects.lanyard.x + rects.rects.lanyard.width <= rects.width + 2, 'hanging card must stay in the viewport');
+      const cover = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, `responsive-${width}-cover.png`), Buffer.from(cover.data, 'base64'));
+      await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
+      await evaluate('(() => {const s=document.querySelector("#directory");scrollTo({top:s.offsetTop+Math.max(0,(s.offsetHeight-innerHeight)/2),behavior:"instant"})})()');
+      await wait(900);
+      const directory = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, `responsive-${width}-directory.png`), Buffer.from(directory.data, 'base64'));
+      console.log('Directory mobile state', await evaluate('(() => {const f=document.querySelector(".directory-frame"),s=document.querySelector("#directory");return {sectionHeight:s.offsetHeight,frameHeight:f.offsetHeight,frameTop:Math.round(f.getBoundingClientRect().top),childWidth:f.contentWindow.innerWidth,childHeight:f.contentWindow.innerHeight,childScroll:f.contentWindow.scrollY,open:s.classList.contains("is-open")}})()'));
+      if (width < 700) {
+        await evaluate('document.querySelector(".directory-frame").contentWindow.__handheld.scrollOpen()');
+        await until('document.querySelector(".directory-frame").contentWindow.scrollY > 100', 8000);
+        await wait(1600);
+        const opened = await call('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(__dirname, `responsive-${width}-opened.png`), Buffer.from(opened.data, 'base64'));
+        const openedState = await evaluate('(() => {const f=document.querySelector(".directory-frame"),s=document.querySelector("#directory");return {sectionHeight:s.offsetHeight,childScroll:f.contentWindow.scrollY,childOpen:f.contentDocument.body.classList.contains("open"),parentOpen:s.classList.contains("is-open")}})()');
+        console.log('Directory phone opened', openedState);
+        assert.ok(openedState.childOpen && openedState.parentOpen, 'phone console must open and expand its section');
+      }
+      await evaluate('scrollTo({top:document.querySelector("#contact").offsetTop,behavior:"instant"})');
+      await wait(600);
+      const contact = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, `responsive-${width}-contact.png`), Buffer.from(contact.data, 'base64'));
+      console.log('Contact rects', await evaluate('(() => {const names=[".contact h2",".contact-methods",".contact-downloads","footer"];return Object.fromEntries(names.map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [q,{x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)}]}))})()'));
+      if (process.env.SMOKE_RESIZE) {
+        const nextWidth = width + 40, nextHeight = height + 70;
+        await call('Emulation.setDeviceMetricsOverride', { width: nextWidth, height: nextHeight, deviceScaleFactor: 1, mobile: width < 700, screenWidth: nextWidth, screenHeight: nextHeight });
+        await until(`document.querySelector(".directory-frame").contentDocument.documentElement.style.getPropertyValue("--base-vh") === "${nextHeight}px"`, 5000);
+        const resized = await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,sectionHeight:document.querySelector("#directory").offsetHeight,frameHeight:document.querySelector(".directory-frame").offsetHeight})');
+        console.log('After resize', resized);
+        assert.ok(resized.scrollWidth <= resized.width + 1, 'resized page must not scroll horizontally');
+      }
+      if (width < 700) {
+        assert.ok(await evaluate('[...document.querySelectorAll(".copy-contact")].every(el=>el.getBoundingClientRect().height>=40)'), 'phone copy buttons must be easy to tap');
+        for (const page of ['portfolio.html', 'portfolio-2.html', 'portfolio-3.html']) {
+          await call('Page.navigate', { url: new URL(`nintendo-3ds-website/${page}`, siteUrl).href });
+          await until('document.readyState === "complete"', 15000);
+          const projectWidth = await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth})');
+          console.log(page, projectWidth);
+          assert.ok(projectWidth.scrollWidth <= projectWidth.width + 1, `${page} must not scroll horizontally`);
+        }
+      }
+      return;
+    }
     await until('window.__siteLoaderFinished === true', 25000);
     const coverMs = Math.round(await evaluate('performance.now()'));
     console.log('Cover appeared in', coverMs, 'ms');
@@ -97,6 +154,18 @@ async function main() {
     if (process.env.SMOKE_CARD_ONLY === '1') return;
     if (process.argv[2]) console.log('Navigation timing', await evaluate('({responseEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),domContentLoaded:Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),resources:performance.getEntriesByType("resource").filter(r=>/styles\\.css|app\\.js|lanyard\\.bundle/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))})'));
     await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
+    if (process.env.SMOKE_SPACING === '1') {
+      const spacing = await evaluate('(() => {const s=document.querySelector("#directory"),f=s.querySelector("iframe"),sr=s.getBoundingClientRect(),fr=f.getBoundingClientRect(),cr=f.contentDocument.querySelector("#gl").getBoundingClientRect();return {sectionTop:s.offsetTop,sectionHeight:s.offsetHeight,canvasBottom:fr.top+cr.bottom-sr.top,bottomGap:s.offsetHeight-(fr.top+cr.bottom-sr.top),viewportHeight:innerHeight,open:s.classList.contains("is-open")}})()');
+      assert.ok(spacing.bottomGap >= 60, 'closed console canvas should clear the section bottom');
+      await evaluate('(() => {const s=document.querySelector("#directory");scrollTo({top:s.offsetTop+s.offsetHeight-430,behavior:"instant"})})()');
+      await wait(1000);
+      const shot = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, 'directory-spacing-after.png'), Buffer.from(shot.data, 'base64'));
+      const full = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: spacing.sectionTop, width: await evaluate('innerWidth'), height: spacing.sectionHeight, scale: 1 } });
+      fs.writeFileSync(path.join(__dirname, 'directory-full-preview.png'), Buffer.from(full.data, 'base64'));
+      console.log('Directory spacing', spacing, 'scroll', await evaluate('scrollY'));
+      return;
+    }
     if (process.argv[2]) console.log('Computer scripts', await evaluate('document.querySelector(".directory-frame").contentWindow.performance.getEntriesByType("resource").filter(r=>/three.min.js|JsBarcode|stickers.js|outer-decals.js|main.js/.test(r.name)).map(r=>({name:r.name.split("/").pop(),duration:Math.round(r.duration),end:Math.round(r.responseEnd)}))'));
     await evaluate('window.scrollTo({top:document.querySelector("#contact").offsetTop,behavior:"instant"})');
     await wait(600);
@@ -164,12 +233,39 @@ async function main() {
     const returnUrl = await evaluate('document.querySelector(".back-link").href');
     console.log('Project return link', returnUrl);
     await call('Page.navigate', { url: returnUrl });
+    if (process.env.SMOKE_EARLY_RETURN === '1') {
+      await until('window.__siteLoaderFinished === true', 25000);
+      await evaluate('scrollTo({top:900,behavior:"instant"})');
+      for (const ms of [50, 250, 750, 1650]) {
+        await wait(ms);
+        const state = await evaluate('(() => {const h=document.querySelector("#hero-lanyard"),r=h.querySelector(".lanyard-hit-target")?.getBoundingClientRect();return {scrollY,classes:h.className,hitTop:r?.top,hitBottom:r?.bottom,transform:getComputedStyle(h).transform}})()');
+        console.log('Lanyard early return', ms, state);
+        assert.ok(state.hitBottom < 0, 'undragged lanyard must remain above the viewport while scrolling into the directory');
+        const shot = await call('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(__dirname, `lanyard-early-return-${ms}.png`), Buffer.from(shot.data, 'base64'));
+      }
+      await evaluate('scrollTo({top:0,behavior:"instant"})');
+      await wait(300);
+    }
     await wait(1200);
     await until('window.__siteLoaderFinished === true', 25000);
     await until('document.querySelector("#hero-lanyard").classList.contains("is-ready")', 20000);
     await until('!document.querySelector("#hero-lanyard").classList.contains("is-awaiting-drop")', 5000);
     await until('(() => {const r=document.querySelector(".lanyard-hit-target")?.getBoundingClientRect();return !!r && r.width>50 && r.top<innerHeight-100 && r.bottom>100})()', 5000);
     console.log('Lanyard after project', await evaluate(lanyardState));
+    if (process.env.SMOKE_FAST_RETURN === '1') {
+      for (const y of [400, 900, 1400]) {
+        await evaluate(`scrollTo({top:${y},behavior:"instant"})`);
+        await wait(300);
+        const state = await evaluate(lanyardState);
+        console.log('Lanyard fast-scroll', y, state);
+        if (y >= 900) assert.ok(state.hitTop + state.hitHeight < 0, 'the card must leave the viewport with its cover');
+      }
+      const shot = await call('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(__dirname, 'lanyard-fast-return-before.png'), Buffer.from(shot.data, 'base64'));
+      await evaluate('scrollTo({top:0,behavior:"instant"})');
+      await wait(300);
+    }
     const hitRect = await evaluate('(() => { const r=document.querySelector(".lanyard-hit-target").getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()');
     console.log('Lanyard pointer state', await evaluate('(() => {const h=document.querySelector("#hero-lanyard"),t=h.querySelector(".lanyard-hit-target"),r=t.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {classes:h.className,pointerEvents:getComputedStyle(t).pointerEvents,element:e?.className,transform:getComputedStyle(h).transform,finishedAt:window.__siteLoaderFinishedAt,now:performance.now()}})()'));
     await evaluate('(() => {const t=document.querySelector(".lanyard-hit-target");window.__dragDebug={downs:0,captured:false};t.addEventListener("pointerdown",()=>window.__dragDebug.downs++,{capture:true,once:true});const original=t.setPointerCapture.bind(t);t.setPointerCapture=(id)=>{window.__dragDebug.captured=true;return original(id)};})()');

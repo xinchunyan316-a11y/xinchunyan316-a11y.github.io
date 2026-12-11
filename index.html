@@ -36,11 +36,15 @@
       finished = true;
       card.classList.remove('is-awaiting-drop', 'is-dropping');
       card.removeEventListener('animationend', onEnd);
+      window.removeEventListener('scroll', finishWhenLeavingCover);
       window.dispatchEvent(new Event('lanyard-drop-complete'));
     };
     const onEnd = (event) => { if (event.target === card) finish(); };
+    const finishWhenLeavingCover = () => { if (window.scrollY > 80) finish(); };
     card.addEventListener('animationend', onEnd);
+    window.addEventListener('scroll', finishWhenLeavingCover, { passive: true });
     card.classList.add('is-dropping');
+    finishWhenLeavingCover();
     setTimeout(finish, 2000);
   };
   addEventListener('site-loader-finished', dropLanyard, { once: true });
@@ -147,7 +151,7 @@
 </main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=responsive1"></script><script src="delight.js?v=directory21"></script><script>
 (() => {
   const host = document.getElementById('hero-lanyard');
-  const source = 'lanyard.bundle.js?v=16';
+  const source = 'lanyard.bundle.js?v=17';
   host.addEventListener('lanyard-textures-ready', () => window.__siteLoading.cardReady(), { once: true });
   const fallback = () => {
     host.classList.add('is-fallback');
