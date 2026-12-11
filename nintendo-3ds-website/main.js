@@ -1024,40 +1024,40 @@
     tc.save();
     tc.globalCompositeOperation = 'screen';
 
-    // The reference video uses a narrow, breathing blue light on black.
+    // A narrow pink-violet light breathes across the black loading screen.
     tc.save();
     tc.translate(cx, cy);
     tc.scale(1, .26);
     const bloom = tc.createRadialGradient(0, 0, 0, 0, 0, 245);
-    bloom.addColorStop(0, `rgba(26,88,255,${0.34 * pulse})`);
-    bloom.addColorStop(.38, `rgba(57,30,160,${0.24 * pulse})`);
-    bloom.addColorStop(1, 'rgba(5,2,33,0)');
+    bloom.addColorStop(0, `rgba(235,42,159,${0.34 * pulse})`);
+    bloom.addColorStop(.38, `rgba(117,34,180,${0.24 * pulse})`);
+    bloom.addColorStop(1, 'rgba(35,2,33,0)');
     tc.fillStyle = bloom;
     tc.beginPath(); tc.arc(0, 0, 245, 0, Math.PI * 2); tc.fill();
     tc.restore();
 
     const ray = tc.createLinearGradient(TW / 2 - 215, 0, TW / 2 + 215, 0);
-    ray.addColorStop(0, 'rgba(45,27,155,0)');
-    ray.addColorStop(.3, `rgba(83,45,210,${0.42 * pulse})`);
-    ray.addColorStop(.5, `rgba(81,133,255,${0.9 * pulse})`);
-    ray.addColorStop(.72, `rgba(91,62,225,${0.44 * pulse})`);
-    ray.addColorStop(1, 'rgba(44,28,135,0)');
+    ray.addColorStop(0, 'rgba(90,27,155,0)');
+    ray.addColorStop(.3, `rgba(210,45,166,${0.42 * pulse})`);
+    ray.addColorStop(.5, `rgba(255,113,204,${0.9 * pulse})`);
+    ray.addColorStop(.72, `rgba(158,62,225,${0.44 * pulse})`);
+    ray.addColorStop(1, 'rgba(94,28,135,0)');
     tc.fillStyle = ray;
     tc.fillRect(TW / 2 - 215, cy - 2, 430, 4);
 
     const core = tc.createLinearGradient(cx - 115, 0, cx + 115, 0);
-    core.addColorStop(0, 'rgba(56,66,255,0)');
-    core.addColorStop(.28, `rgba(69,176,255,${0.72 * pulse})`);
-    core.addColorStop(.52, `rgba(235,249,255,${pulse})`);
-    core.addColorStop(.75, `rgba(44,117,255,${0.95 * pulse})`);
-    core.addColorStop(1, 'rgba(51,24,170,0)');
+    core.addColorStop(0, 'rgba(128,56,200,0)');
+    core.addColorStop(.28, `rgba(255,90,198,${0.72 * pulse})`);
+    core.addColorStop(.52, `rgba(255,238,249,${pulse})`);
+    core.addColorStop(.75, `rgba(221,73,240,${0.95 * pulse})`);
+    core.addColorStop(1, 'rgba(91,24,170,0)');
     tc.beginPath();
     tc.moveTo(cx - 115, cy + 1);
     tc.quadraticCurveTo(cx - 8, cy - 14 - 7 * Math.sin(elapsed * 2), cx + 115, cy + 1);
     tc.strokeStyle = core;
     tc.lineWidth = 10;
     tc.lineCap = 'round';
-    tc.shadowColor = '#367aff';
+    tc.shadowColor = '#f04ba9';
     tc.shadowBlur = 28;
     tc.stroke();
     tc.shadowBlur = 0;
@@ -1066,12 +1066,12 @@
 
     tc.beginPath();
     tc.arc(TW / 2, cy - 19, 48, elapsed * 1.6 - .7, elapsed * 1.6 + Math.PI * 1.05);
-    tc.strokeStyle = 'rgba(88,69,165,.24)';
+    tc.strokeStyle = 'rgba(191,78,170,.3)';
     tc.lineWidth = 2;
     tc.stroke();
     tc.restore();
     tc.textAlign = 'center'; tc.textBaseline = 'middle';
-    tc.fillStyle = '#777789'; font(tc, 500, 16);
+    tc.fillStyle = '#9b7c96'; font(tc, 500, 16);
     tc.fillText('Loading...', TW / 2, cy + 39);
     tc.textAlign = 'left'; tc.textBaseline = 'alphabetic';
   }
