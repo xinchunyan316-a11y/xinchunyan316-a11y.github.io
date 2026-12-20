@@ -20,8 +20,12 @@ replace("import * as THREE from 'three';\n", installedThree
   : "import * as THREE from './three/package/build/three.module.js';\n");
 replace("import './Lanyard.css';\n", '');
 replace('const ANCHORS = { left: 0.27, center: 0.5, right: 0.73 };', 'const ANCHORS = { left: 0.27, center: 0.5, right: 0.86 };');
-replace('const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));', 'const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1)) - (window.innerWidth <= 700 ? viewHeight * 0.3 : 0);');
-replace('const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;', "const anchorRatio = s.anchor === 'right' && window.innerWidth <= 700 ? 0.83 : (ANCHORS[s.anchor] ?? 0.5);\n      const anchorX = (anchorRatio - 0.5) * viewWidth;");
+replace('const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));', `const coverHeight = document.getElementById('home').offsetHeight;
+      const cardTop = view.width <= 1000
+        ? viewHeight / 2 - (coverHeight * 0.49 - view.width * 0.16) * viewHeight / view.height
+        : viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));`);
+replace('layout.height / clamp(s.size, 0.15, 0.9)', 'layout.height / clamp(s.size, 0.04, 0.9)');
+
 replace('const anchorY = viewHeight / 2 + 0.2;', "anchorBaseY = viewHeight / 2 + 0.2;\n      worldPerPixel = viewHeight / view.height;\n      const anchorY = anchorBaseY - document.getElementById('home').getBoundingClientRect().top * worldPerPixel;");
 replace('configureSimulation(sim, layout, anchorY - hangTop);', 'configureSimulation(sim, layout, anchorBaseY - hangTop);\n      naturalRest = sim.rest;');
 replace('const containerRef = useRef(null);', 'const containerRef = useRef(host);');
@@ -30,7 +34,7 @@ replace('camera.lookAt(0, 0, 0);', `camera.near = camera.position.z * 0.35;
       camera.far = camera.position.z * 3;
       camera.lookAt(0, 0, 0);`);
 replace('const resize = () => {', `const resize = () => {
-      const size = window.innerWidth <= 700 ? 0.18 : window.innerWidth <= 1000 ? 0.27 : 0.36;
+      const size = badgeSize();
       if (settingsRef.current.size !== size) {
         settingsRef.current.size = size;
         if (!sim.grab && !returning) placed = false;

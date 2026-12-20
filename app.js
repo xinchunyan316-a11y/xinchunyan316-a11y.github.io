@@ -6,19 +6,26 @@ if (directoryFrame) {
   const directorySection = directoryFrame.parentElement;
   let baseHeight, topSpace;
   const layoutDirectory = () => {
-    baseHeight = window.innerHeight;
-    const discWidth = Math.min(500, Math.max(130, window.innerWidth * 0.35));
-    const orbitRadius = Math.min(window.innerWidth * 0.5, Math.max(baseHeight * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
-    const breathingSpace = window.innerWidth > 700 ? Math.round(Math.min(180, baseHeight * 0.16)) : 0;
-    const orbitClearance = window.innerWidth > 700 ? Math.round(Math.min(96, baseHeight * 0.09)) : 0;
-    topSpace = window.innerWidth > 700
-      ? Math.max(0, Math.ceil(orbitRadius * Math.SQRT1_2 + discWidth * 0.5 - baseHeight * 0.5 + 24)) + breathingSpace + orbitClearance
-      : 0;
-    const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
-    const naturalDirectoryHeight = topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32));
-    const closedHeight = window.innerWidth > 700 ? baseHeight + 120 + 70 : Math.max(680, baseHeight);
-    const directoryHeight = Math.max(naturalDirectoryHeight, closedHeight + (window.innerWidth > 700 ? 80 : 160));
-    const closedOffset = Math.min(Math.max(0, topSpace - 120), Math.max(0, directoryHeight - closedHeight));
+    const compact = innerWidth <= 1000;
+    baseHeight = compact ? Math.round(innerWidth * 0.78) : innerHeight;
+    let closedHeight, directoryHeight, closedOffset;
+    if (compact) {
+      // The same side-by-side scene as desktop, with room for a full disc orbit.
+      topSpace = Math.round(innerWidth * 0.33);
+      closedOffset = Math.round(innerWidth * 0.12);
+      closedHeight = topSpace - closedOffset + baseHeight + 76;
+      directoryHeight = Math.ceil(innerWidth * 1.45);
+    } else {
+      const discWidth = Math.min(500, innerWidth * 0.35);
+      const orbitRadius = Math.min(innerWidth * 0.5, Math.max(baseHeight * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
+      const breathingSpace = Math.round(Math.min(180, baseHeight * 0.16));
+      const orbitClearance = Math.round(Math.min(96, baseHeight * 0.09));
+      topSpace = Math.max(0, Math.ceil(orbitRadius * Math.SQRT1_2 + discWidth * 0.5 - baseHeight * 0.5 + 24)) + breathingSpace + orbitClearance;
+      const discBottom = baseHeight * 0.5 + orbitRadius + discWidth * 0.5;
+      closedHeight = baseHeight + 190;
+      directoryHeight = Math.max(topSpace + Math.max(baseHeight, Math.ceil(discBottom + 32)), closedHeight + 80);
+      closedOffset = Math.min(Math.max(0, topSpace - 120), directoryHeight - closedHeight);
+    }
     directorySection.style.setProperty('--directory-height', `${directoryHeight}px`);
     directorySection.style.setProperty('--directory-open-height', `${directoryHeight}px`);
     directorySection.style.setProperty('--directory-closed-height', `${closedHeight}px`);
@@ -27,6 +34,7 @@ if (directoryFrame) {
     directoryUrl.searchParams.set('vw', Math.round(window.innerWidth));
     directoryUrl.searchParams.set('pad', topSpace);
     directoryUrl.searchParams.set('3d', '1');
+    directoryUrl.searchParams.set('layout', 'poster');
     return { vh: Math.round(baseHeight), vw: Math.round(window.innerWidth), pad: topSpace };
   };
   layoutDirectory();
@@ -397,20 +405,21 @@ if (!reduceSectionMotion && 'IntersectionObserver' in window) {
       const tangentLength = Math.hypot(tangentX, tangentY) || 1;
       const unitX = tangentX / tangentLength;
       const unitY = tangentY / tangentLength;
-      const baseX = tip.x - unitX * 24;
-      const baseY = tip.y - unitY * 24;
-      const sideX = -unitY * 10;
-      const sideY = unitX * 10;
+      const ratio = Math.min(1, handoff.clientWidth / 960);
+      const baseX = tip.x - unitX * 24 * ratio;
+      const baseY = tip.y - unitY * 24 * ratio;
+      const sideX = -unitY * 10 * ratio;
+      const sideY = unitX * 10 * ratio;
       handoffArrow.setAttribute('d', `M ${baseX + sideX} ${baseY + sideY} L ${tip.x} ${tip.y} L ${baseX - sideX} ${baseY - sideY}`);
     };
     const layoutHandoff = () => {
       if (!handoff || !handoffIntro || !handoffSvg || !handoffLine || !handoffArrow) return;
       const width = handoff.clientWidth;
-      const startX = width < 700 ? width * 0.78 : width / 2;
-      const endX = Math.min(width - 20, handoffIntro.offsetLeft + handoffIntro.offsetWidth + (width < 700 ? 24 : 34));
+      const startX = width / 2;
+      const endX = Math.min(width - 20, handoffIntro.offsetLeft + handoffIntro.offsetWidth + Math.min(width * .035, 34));
       const endY = Math.min(handoff.clientHeight - 18, handoffIntro.offsetTop + handoffIntro.offsetHeight * 0.55);
       const controlX = endX + Math.min(110, Math.max(36, (startX - endX) * 0.42));
-      const controlY = 36;
+      const controlY = Math.min(36, width * .04);
       handoffSvg.setAttribute('viewBox', `0 0 ${width} ${handoff.clientHeight}`);
       handoffLine.setAttribute('d', `M ${startX} -8 C ${startX + 20} 46 ${controlX} ${controlY} ${endX} ${endY}`);
       handoffLength = handoffLine.getTotalLength();
@@ -420,7 +429,7 @@ if (!reduceSectionMotion && 'IntersectionObserver' in window) {
     let scrollFrame = 0;
     const updateHero = () => {
       scrollFrame = 0;
-      const progress = Math.min(1, Math.max(0, -heroSection.getBoundingClientRect().top / (innerHeight * 0.72)));
+      const progress = Math.min(1, Math.max(0, -heroSection.getBoundingClientRect().top / (heroSection.offsetHeight * 0.72)));
       heroSection.style.setProperty('--hero-shift', `${Math.round(progress * -48)}px`);
       heroSection.style.setProperty('--hero-scale', (1 - progress * 0.055).toFixed(3));
       heroSection.style.setProperty('--hero-opacity', (1 - progress * 0.88).toFixed(3));

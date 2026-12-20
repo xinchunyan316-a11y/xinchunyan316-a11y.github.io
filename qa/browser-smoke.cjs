@@ -139,6 +139,13 @@ async function main() {
       console.log('Responsive baseline', JSON.stringify(rects));
       assert.ok(rects.scrollWidth <= rects.width + 1, 'cover must not scroll horizontally');
       assert.ok(rects.rects.lanyard.x + rects.rects.lanyard.width <= rects.width + 2, 'hanging card must stay in the viewport');
+      if (width <= 1000) {
+        const {headline, lanyard, tagline, button} = rects.rects;
+        assert.ok(headline.height < width * .11 && headline.width > width * .5, 'single-line poster heading');
+        assert.ok(headline.x + headline.width <= lanyard.x + 2, 'badge clears the title');
+        for (const r of [tagline,button]) assert.ok(Math.abs(r.x+r.width/2-rects.rects.hero.width/2) < 3, 'centered detail');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-headline .rb-title-char").length'), 8);
+      }
       const cover = await call('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(__dirname, `responsive-${width}-cover.png`), Buffer.from(cover.data, 'base64'));
       await until('!!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
@@ -150,22 +157,44 @@ async function main() {
       if (width < 700) {
         await evaluate('document.querySelector(".directory-frame").contentWindow.__handheld.scrollOpen()');
         await until('document.querySelector(".directory-frame").contentWindow.scrollY > 100', 8000);
-        await wait(1600);
+        await wait(2850);
         const opened = await call('Page.captureScreenshot', { format: 'png' });
         fs.writeFileSync(path.join(__dirname, `responsive-${width}-opened.png`), Buffer.from(opened.data, 'base64'));
         const openedState = await evaluate('(() => {const f=document.querySelector(".directory-frame"),s=document.querySelector("#directory");return {sectionHeight:s.offsetHeight,childScroll:f.contentWindow.scrollY,childOpen:f.contentDocument.body.classList.contains("open"),parentOpen:s.classList.contains("is-open")}})()');
         console.log('Directory phone opened', openedState);
         assert.ok(openedState.childOpen && openedState.parentOpen, 'phone console must open and expand its section');
       }
+      if (width < 700) {
+        const mobileDrive = () => evaluate('(() => {const f=document.querySelector(".directory-frame"),r=f.getBoundingClientRect(),d=f.contentWindow.__handheld.debugDrive();return {...d,x:d.x+r.left,y:d.y+r.top}})()');
+        const start = await evaluate('(() => {const f=document.querySelector(".directory-frame"), r=f.getBoundingClientRect();return [...f.contentDocument.querySelectorAll(".disc-item")].map(d=>d.getBoundingClientRect()).filter(b=>b.width && b.right<innerWidth && b.top+r.y>0 && b.bottom+r.y<innerHeight).map(b=>({x:b.x+b.width/2,y:b.y+r.y+b.height/2})).sort((a,b)=>a.x-b.x)[0]})()');
+        assert.ok(start && start.x > width / 2 && (await mobileDrive()).x < width/2, 'computer left, discs right');
+        if (process.env.SMOKE_TOUCH_DISC) {
+          const touch = (type, point) => call('Input.dispatchTouchEvent',{type,touchPoints:point ? [point] : []});
+          await touch('touchStart', start);
+          await wait(100);
+          assert.ok((await mobileDrive()).dragging, 'finger picked up disc');
+          for (let i=1;i<=12;i++) {
+            const d=await mobileDrive();
+            await touch('touchMove',{x:start.x+(d.x-start.x)*i/12,y:start.y+(d.y-start.y)*i/12});
+            await wait(50);
+          }
+          const d = await mobileDrive();
+          await touch('touchMove',{x:d.x,y:d.y});
+          await touch('touchEnd');
+          await until('location.pathname.includes("/portfolio") && document.images[0]?.naturalWidth > 0',25000);
+          console.log('PASS: touch drag opened project');
+          return;
+        }
+      }
       await evaluate('scrollTo({top:document.querySelector("#contact").offsetTop,behavior:"instant"})');
-      await wait(600);
+      await wait(1600);
       const contact = await call('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(__dirname, `responsive-${width}-contact.png`), Buffer.from(contact.data, 'base64'));
       console.log('Contact rects', await evaluate('(() => {const names=[".contact h2",".contact-methods",".contact-downloads","footer"];return Object.fromEntries(names.map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [q,{x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)}]}))})()'));
       if (process.env.SMOKE_RESIZE) {
         const nextWidth = width + 40, nextHeight = height + 70;
         await call('Emulation.setDeviceMetricsOverride', { width: nextWidth, height: nextHeight, deviceScaleFactor: 1, mobile: width < 700, screenWidth: nextWidth, screenHeight: nextHeight });
-        await until(`document.querySelector(".directory-frame").contentDocument.documentElement.style.getPropertyValue("--base-vh") === "${nextHeight}px"`, 5000);
+        await until(`document.querySelector(".directory-frame").contentDocument.documentElement.style.getPropertyValue("--base-vh") === "${nextWidth <= 1000 ? Math.round(nextWidth * .78) : nextHeight}px"`, 5000);
         const resized = await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,sectionHeight:document.querySelector("#directory").offsetHeight,frameHeight:document.querySelector(".directory-frame").offsetHeight})');
         console.log('After resize', resized);
         assert.ok(resized.scrollWidth <= resized.width + 1, 'resized page must not scroll horizontally');

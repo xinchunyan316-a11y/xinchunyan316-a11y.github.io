@@ -10,11 +10,12 @@
 <link rel="apple-touch-icon" href="favicon.png?v=1">
 <link rel="stylesheet" href="style.css?v=40">
 <link rel="stylesheet" href="cover.css?v=1">
-<link rel="stylesheet" href="embed.css?v=11">
+<link rel="stylesheet" href="embed.css?v=12">
 <script>
 const embedParams = new URLSearchParams(location.search);
 if (embedParams.has('embed')) {
   document.documentElement.classList.add('embed');
+  if (embedParams.get('layout') === 'poster') document.documentElement.classList.add('poster-embed');
   if (embedParams.has('pixel')) document.documentElement.classList.add('pixel-embed');
   const vh = Number(embedParams.get('vh'));
   const pad = Math.max(0, Number(embedParams.get('pad')) || 0);
@@ -117,7 +118,7 @@ if (embedParams.has('embed')) {
 <script src="stickers.js?v=18"></script>
 <script src="outer-decals.js?v=3"></script>
 <script src="games.js?v=17"></script>
-  <script src="main.js?v=111"></script>
+  <script src="main.js?v=112"></script>
   <script src="landing.js?v=3"></script>
 </body>
 </html>

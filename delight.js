@@ -38,6 +38,22 @@
     addEventListener('scroll', hidePill, { passive: true });
   }
 
+  const hero = document.querySelector('.poster-hero');
+  const headline = hero?.querySelector('.hero-headline');
+  if (headline) {
+    const label = headline.textContent.replace(/\s+/g, '');
+    headline.setAttribute('aria-label', label);
+    headline.querySelectorAll(':scope > span').forEach((part) => {
+      const letters = [...part.textContent].map((letter) => {
+        const span = document.createElement('span');
+        span.className = 'rb-title-char';
+        span.textContent = letter;
+        return span;
+      });
+      part.setAttribute('aria-hidden', 'true');
+      part.replaceChildren(...letters);
+    });
+  }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   document.querySelectorAll('[data-hero-sticker]').forEach((sticker) => {
@@ -168,21 +184,7 @@
         });
       }, { passive: true });
     });
-    const hero = document.querySelector('.poster-hero');
-    const headline = hero?.querySelector('.hero-headline');
     if (headline) {
-      const label = headline.textContent.replace(/\s+/g, '');
-      headline.setAttribute('aria-label', label);
-      headline.querySelectorAll(':scope > span').forEach((part) => {
-        const letters = [...part.textContent].map((letter) => {
-          const span = document.createElement('span');
-          span.className = 'rb-title-char';
-          span.textContent = letter;
-          return span;
-        });
-        part.setAttribute('aria-hidden', 'true');
-        part.replaceChildren(...letters);
-      });
       const letters = [...headline.querySelectorAll('.rb-title-char')];
       let titleFrame = 0;
       let pointerX = -1000;

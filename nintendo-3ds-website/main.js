@@ -31,6 +31,8 @@
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]still\b/.test(location.search);
   const phone = matchMedia('(max-width: 700px) and (orientation: portrait)'); // phones get a close-up of the screens and larger type on them
+  const posterLayout = EMBED && embedParams.get('layout') === 'poster';
+  const stackedDiscs = () => !posterLayout && phone.matches;
   const onPhone = () => phone.matches;
   { const mq = phone, was = mq.matches, flip = () => { if (mq.matches !== was) location.reload(); }; if (mq.addEventListener) mq.addEventListener('change', flip); else if (mq.addListener) mq.addListener(flip); } // turning a phone between upright and sideways switches between the two versions of the site
   // Phones do not get the 3D console. They get what runs on it, full screen: the startup animation, the icon menu, and pages
@@ -2415,7 +2417,8 @@
   addEventListener('pointerdown', () => { lastDiscActionAt = performance.now(); }, { passive: true });
   function pointerIsOverDriveWell(e) {
     const screenDistance = Math.hypot(e.clientX - discInteraction.dockX, e.clientY - discInteraction.dockY);
-    const projectedHit = discInteraction.dropRadius > 0 && screenDistance <= discInteraction.dropRadius * 1.12;
+    const hitRadius = Math.max(e.pointerType === 'touch' ? 26 : 0, discInteraction.dropRadius * 1.12);
+    const projectedHit = discInteraction.dropRadius > 0 && screenDistance <= hitRadius;
     discDropNdc.set(e.clientX / innerWidth * 2 - 1, 1 - (e.clientY - embedOffset) / displayHeight() * 2);
     discDropRay.setFromCamera(discDropNdc, camera);
     dvdTray.updateWorldMatrix(true, false);
@@ -2585,7 +2588,7 @@
   let distFar = 40, distNear = 40, zoomed = -1;
   const EL = THREE.MathUtils.degToRad(50);
   function zoom() {
-    const u = phone.matches ? THREE.MathUtils.smoothstep(openness(), 0.15, 1) : 0;
+    const u = stackedDiscs() ? THREE.MathUtils.smoothstep(openness(), 0.15, 1) : 0;
     if (u === zoomed) return;
     zoomed = u; dist = distFar + (distNear - distFar) * u;
     camera.position.set(0, Math.sin(EL) * dist, Math.cos(EL) * dist);
@@ -2785,10 +2788,10 @@
       autoMotionBlend = 0;
     }
     if (discLoop) discLoop.style.opacity = discInteraction.placed || discTravel > 0 ? '1' : '0';
-    const discWidth = phone.matches ? Math.min(112, innerWidth * 0.27) : Math.min(500, Math.max(130, innerWidth * 0.35));
+    const discWidth = posterLayout && innerWidth <= 1000 ? innerWidth * .33 : stackedDiscs() ? Math.min(112, innerWidth * 0.27) : Math.min(500, Math.max(130, innerWidth * 0.35));
     const orbitRadius = Math.min(innerWidth * 0.5, Math.max(displayHeight() * 0.72, (discWidth + 40) / (2 * Math.sin(Math.PI / 8))));
-    const orbitX = phone.matches ? innerWidth * 0.5 : innerWidth * 1.14;
-    const orbitY = (phone.matches ? displayHeight() * 0.83 : displayHeight() * 0.5) + embedOffset;
+    const orbitX = stackedDiscs() ? innerWidth * 0.5 : innerWidth * 1.14;
+    const orbitY = (stackedDiscs() ? displayHeight() * 0.83 : displayHeight() * 0.5) + embedOffset;
     const hoveringDisc = discItems.some((disc) => disc.matches(':hover'));
     const autoIdle = EMBED && !reduced && discTravel > 0 && !discExitActive && !portfolioTransition.active && !discInteraction.selected && !discInteraction.placed && !drag && !hoveringDisc && document.visibilityState === 'visible' && now - lastDiscActionAt > 120;
     autoMotionBlend += ((autoIdle ? 1 : 0) - autoMotionBlend) * (1 - Math.exp(-dt * 12));
@@ -2861,8 +2864,8 @@
       disc.style.display = 'block';
       disc.style.pointerEvents = 'auto';
       const angle = THREE.MathUtils.degToRad(225 - relative * 45);
-      const x = phone.matches ? innerWidth * (relative + 0.5) / 3 : orbitX + Math.cos(angle) * orbitRadius;
-      const y = phone.matches ? orbitY : orbitY + Math.sin(angle) * orbitRadius;
+      const x = stackedDiscs() ? innerWidth * (relative + 0.5) / 3 : orbitX + Math.cos(angle) * orbitRadius;
+      const y = stackedDiscs() ? orbitY : orbitY + Math.sin(angle) * orbitRadius;
       const breath = 1 + autoMotionBlend * 0.014 * Math.sin(t * 1.4 + i * 0.7);
       const drift = autoMotionBlend * 5 * Math.sin(t * 1.1 + i * 0.6);
       const hoverLift = reduced ? 0 : discHover[i] * (9 + 2.5 * Math.sin(t * 2.5 + i));
@@ -2925,9 +2928,9 @@
     rig.position.y = reduced ? 0 : Math.sin(t * 1.1) * 0.12 - 9 * (1 - eo) * (1 - eo);
     const s = 0.45 + 0.55 * eb;
     // Leave a visible margin around the closed lid inside the fixed-height canvas.
-    rig.scale.setScalar(s * (1 + (1 - o) * (innerWidth <= 1000 ? -0.2 : -0.05)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
+    rig.scale.setScalar(s * (1 + (1 - o) * (innerWidth <= 1000 && !posterLayout ? -0.2 : -0.05)) * (1 - 0.36 * xView.u) * (1 - 0.42 * sceneProgress));
     rig.scale.multiplyScalar(1 + 0.24 * discInteraction.dock);
-    rig.position.x = (phone.matches ? 0 : -2.6 * xView.u - 5.5 * sceneProgress) * (1 - discInteraction.dock); // bring the console back to the middle while loading a disc
+    rig.position.x = (stackedDiscs() ? 0 : -2.6 * xView.u - 5.5 * sceneProgress) * (1 - discInteraction.dock); // bring the console back to the middle while loading a disc
     if (portfolioTransition.freezeRigPose) {
       rig.position.copy(portfolioTransition.freezeRigPose.position);
       rig.rotation.copy(portfolioTransition.freezeRigPose.rotation);
@@ -2982,7 +2985,7 @@
     discInteraction.dockY = dockY;
     discInteraction.dropRadius = Math.min(bayDiameterX, bayDiameterZ) * 0.46;
     const dockDistance = Math.hypot(discInteraction.x - dockX, discInteraction.y - dockY);
-    const dockTarget = discInteraction.placed ? 1 : discInteraction.dragging ? 1 - THREE.MathUtils.smoothstep(dockDistance, 120, Math.min(innerWidth, displayHeight()) * 0.58) : 0;
+    const dockTarget = discInteraction.placed ? 1 : discInteraction.dragging ? 1 - THREE.MathUtils.smoothstep(dockDistance, Math.min(120, innerWidth * .1), Math.min(innerWidth, displayHeight()) * 0.58) : 0;
     discInteraction.proximity = discInteraction.dragging ? THREE.MathUtils.clamp(1 - dockDistance / Math.max(1, discInteraction.dropRadius), 0, 1) : 0;
     discInteraction.dock += (dockTarget - discInteraction.dock) * (reduced ? 1 : 1 - Math.exp(-dt * 5.5));
     if (discInteraction.dragging) dvdCoverTarget = discInteraction.dock > 0.12 ? 1 : 0;

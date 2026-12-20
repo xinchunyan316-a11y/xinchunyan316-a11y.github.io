@@ -289,46 +289,24 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
 .directory-handoff-line{stroke-dasharray:1;stroke-dashoffset:var(--handoff-offset,0)}
 .directory-handoff-arrow{opacity:var(--handoff-arrow-opacity,1)}
 
-@media(max-width:700px){
-  .poster-title{top:39%;left:6vw;width:73vw;align-items:flex-start;text-align:left;transform:translateY(-50%)}
-  .section-motion-ready .poster-hero .poster-title{transform:translateY(calc(-50% + var(--hero-shift,0px))) scale(var(--hero-scale,1));transform-origin:left center}
-  .hero-headline{align-items:flex-start;flex-direction:column;font-size:clamp(37px,10.7vw,58px);line-height:1.08;white-space:normal}
-  .poster-title .hero-tagline{margin-top:22px;text-align:left;font-size:10px;letter-spacing:.04em;white-space:nowrap}
-  .poster-title .hero-explore{margin-top:20px;top:11px}
-  .hero-doodles{left:53%;width:136vw}
-  .directory-handoff{height:125px}
-}
 @media(prefers-reduced-motion:reduce){.poster-ready .hero-headline>span,.poster-ready .poster-title .hero-tagline,.poster-ready .poster-title .hero-explore,.poster-ready .poster-title .hero-doodles,.poster-ready .poster-meta>*,.poster-ready .hero-foot>*{animation:none!important}.contact h2 .contact-title-char{transition:none}.directory-handoff-line{stroke-dashoffset:0}.directory-handoff-arrow{opacity:1}}
 
 /* Cover composition follows the supplied 1266 × 706 reference artwork. */
-@media(min-width:701px){
-  .poster-title{top:50%;left:50%;width:min(100vw,179.3svh);aspect-ratio:1266/706;display:block}
+.poster-title{top:50%;left:50%;width:min(100vw,179.3svh);aspect-ratio:1266/706;display:block}
   .poster-title .hero-doodles{top:0;left:0;width:100%;height:100%;transform:none}
   .poster-title .hero-headline{position:absolute;top:29%;left:50%;width:max-content;display:flex;align-items:baseline;justify-content:center;white-space:nowrap;transform:translateX(-50%);font:900 clamp(70px,8.2vw,138px)/1.14 Arial,'Microsoft YaHei',sans-serif;letter-spacing:.025em}
   .poster-title .hero-tagline{position:absolute;top:72.4%;left:50%;margin:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,1.2vw,17px);letter-spacing:.12em}
   .poster-title .hero-explore{position:absolute;top:78%;left:50%;margin:0;min-height:54px;padding:5px 6px 5px 20px;transform:translateX(-50%);font-size:13px;gap:14px}
   .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateX(-50%) translateY(-4px)}
   .poster-title .hero-explore-arrow{width:39px;height:39px;font-size:23px}
-  .hero-headline>span:first-child .rb-title-char:nth-child(1){transform:translateY(8px) rotate(-5deg)}
-  .hero-headline>span:first-child .rb-title-char:nth-child(2){transform:translateY(-3px) rotate(-2deg)}
-  .hero-headline>span:first-child .rb-title-char:nth-child(3){transform:translateY(5px) rotate(4deg)}
-  .hero-headline>span:first-child .rb-title-char:nth-child(4){transform:translateY(-6px) rotate(5deg)}
-  .hero-headline>span:last-child .rb-title-char:nth-child(1){transform:translateY(7px) rotate(-5deg)}
-  .hero-headline>span:last-child .rb-title-char:nth-child(2){transform:translateY(-6px) rotate(4deg)}
-  .hero-headline>span:last-child .rb-title-char:nth-child(3){transform:translateY(4px) rotate(-4deg)}
-  .hero-headline>span:last-child .rb-title-char:nth-child(4){transform:translateY(-3px) rotate(4deg)}
-}
-@media(max-width:700px){
-  .poster-title{top:44%;left:50%;width:100vw;aspect-ratio:1266/706;display:block;transform:translate(-50%,-50%);text-align:center}
-  .section-motion-ready .poster-hero .poster-title{transform:translate(-50%,calc(-50% + var(--hero-shift,0px))) scale(var(--hero-scale,1));transform-origin:center center}
-  .poster-title .hero-doodles{top:0;left:0;width:100%;height:100%;transform:none}
-  .poster-title .hero-headline{position:absolute;top:29%;left:50%;width:max-content;display:flex;flex-direction:row;align-items:baseline;justify-content:center;white-space:nowrap;transform:translateX(-50%);font:900 clamp(29px,8vw,53px)/1.14 Arial,'Microsoft YaHei',sans-serif;letter-spacing:.005em}
-  .poster-title .hero-tagline{position:absolute;top:72.4%;left:50%;margin:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(9px,2.8vw,13px);letter-spacing:.06em}
-  .poster-title .hero-explore{position:absolute;top:83%;left:50%;margin:0;min-height:45px;padding:4px 5px 4px 16px;transform:translateX(-50%);font-size:11px;gap:12px}
-  .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateX(-50%) translateY(-4px)}
-  .poster-title .hero-explore-arrow{width:34px;height:34px;font-size:21px}
-}
-
+  .hero-headline>span:first-child .rb-title-char:nth-child(1){transform:translateY(min(8px,0.631vw)) rotate(-5deg)}
+  .hero-headline>span:first-child .rb-title-char:nth-child(2){transform:translateY(max(-3px,-0.236vw)) rotate(-2deg)}
+  .hero-headline>span:first-child .rb-title-char:nth-child(3){transform:translateY(min(5px,0.394vw)) rotate(4deg)}
+  .hero-headline>span:first-child .rb-title-char:nth-child(4){transform:translateY(max(-6px,-0.473vw)) rotate(5deg)}
+  .hero-headline>span:last-child .rb-title-char:nth-child(1){transform:translateY(min(7px,0.552vw)) rotate(-5deg)}
+  .hero-headline>span:last-child .rb-title-char:nth-child(2){transform:translateY(max(-6px,-0.473vw)) rotate(4deg)}
+  .hero-headline>span:last-child .rb-title-char:nth-child(3){transform:translateY(min(4px,0.315vw)) rotate(-4deg)}
+  .hero-headline>span:last-child .rb-title-char:nth-child(4){transform:translateY(max(-3px,-0.236vw)) rotate(4deg)}
 /* Directory heading enters as it approaches the center of the viewport. */
 .directory-intro{top:clamp(84px,11svh,150px)}
 .section-motion-ready .console-directory.is-entered .directory-intro{animation:directory-title 1.15s cubic-bezier(.22,1,.36,1) both}
@@ -359,10 +337,7 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
 .section-motion-ready .contact.is-entered .contact-downloads{opacity:1;transform:none;transition-delay:.38s}
 @media(max-width:700px){
   .directory-intro{top:90px}
-  .contact-downloads{gap:18px;margin-top:28px}
-  .contact-download{flex:0 1 106px;min-width:0}
-  .contact-folder-icon{width:86px;height:72px}
-  .contact-download strong{font-size:12px}
+  .contact-download{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.section-motion-ready .contact .contact-downloads{opacity:1!important;transform:none!important;transition:none!important}.contact-folder-icon,.contact-download::after,.contact-download strong{transition:none!important}}
 
@@ -370,21 +345,44 @@ html:not(.poster-ready) .hero-foot{visibility:hidden}
 @media (min-width:1001px) and (max-width:1350px) {
   .poster-title .hero-headline{left:46%;font-size:clamp(68px,7.1vw,94px)}
 }
-@media (min-width:701px) and (max-width:1000px) {
-  .poster-title .hero-headline{left:6%;top:26%;transform:none;flex-direction:column;align-items:flex-start;line-height:1.05;font-size:clamp(50px,7vw,68px)}
-  .poster-title .hero-tagline{left:6%;top:69%;transform:none;font-size:13px}
-  .poster-title .hero-explore{left:6%;top:77%;transform:none}
-  .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateY(-4px)}
-  .hero-pink-strokes{transform:translateX(550px)}
+/* Keep the desktop artwork together on narrow screens. */
+@media (max-width:1000px) {
+  .poster-hero{height:max(calc(68vw + 160px),360px);min-height:0}
+  .poster-title{width:100vw;top:49%;text-align:center}
+  .poster-title .hero-headline{left:46%;font-size:7.35vw;flex-direction:row}
+  .poster-title .hero-tagline{font-size:clamp(9px,2.35vw,13px);letter-spacing:.08em}
+  .poster-title .hero-explore{top:calc(78% + 10px);min-height:clamp(34px,7.5vw,46px);padding:3px 4px 3px 13px;gap:9px;font-size:clamp(10px,2.55vw,13px);border-width:1.5px;box-shadow:3px 4px 0 #ec66b1}
+  .poster-title .hero-explore::before{content:"";position:absolute;inset:-6px 0}
+  .poster-title .hero-explore-arrow{width:clamp(24px,5.7vw,34px);height:clamp(24px,5.7vw,34px);font-size:18px}
+  .top{height:clamp(48px,9vw,66px);padding:0 4vw;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+  .top nav{gap:0;justify-self:center}
+  .top nav a,.top .availability{display:inline-flex;align-items:center;min-height:42px;white-space:nowrap;font-size:clamp(10px,2.6vw,12px)}
+  .top nav a{padding:6px 2vw}
+  .top .availability{justify-self:end}
+  .wordmark{font-size:clamp(16px,4.3vw,22px);justify-self:start}
+  .poster-meta{left:4vw;right:4vw;top:calc(clamp(48px,9vw,66px) + 10px);font-size:clamp(7px,1.85vw,10px)}
+  .poster-meta span:last-child{margin-right:12.5vw}
+  .hero-foot{left:4vw;right:4vw;bottom:5%;font-size:clamp(8px,2vw,11px)}
+  .hero-foot>.hero-scroll{font-size:clamp(7px,1.8vw,10px)}
+  .lanyard-fallback{top:0;right:5.5%;width:17vw;padding:0;height:auto;transform:none}
+  .lanyard-fallback-strap{flex:none;height:calc(19vw + 80px);width:2.5vw}
+  .lanyard-fallback-card{width:100%;padding:1vw;gap:.45vw;border-radius:1vw;border-width:1px;transform:none;box-shadow:none}
+  .lanyard-fallback-card small{font-size:1vw}
+  .lanyard-fallback-card strong{font-size:2.4vw;text-shadow:none}
+  .lanyard-fallback-card dl{display:none}
+  .contact{min-height:0;padding-top:11vw;padding-bottom:15vw}
+  .contact-methods{width:min(100%,max(340px,65vw))}
+  .contact-folder-icon{width:clamp(56px,13vw,84px);height:auto}
 }
 @media (max-width:700px) {
-  .poster-title .hero-headline{top:26%;left:6%;width:65%;transform:none;flex-direction:column;align-items:flex-start;justify-content:flex-start;white-space:nowrap;text-align:left;font-size:clamp(36px,10vw,48px);line-height:1.06;letter-spacing:-.03em}
-  .poster-title .hero-tagline{top:79%;left:6%;transform:none;white-space:nowrap;text-align:left;font-size:clamp(9px,2.6vw,12px)}
-  .poster-title .hero-explore{top:93%;left:6%;transform:none;min-height:48px}
-  .poster-title .hero-explore:hover,.poster-title .hero-explore:focus-visible{transform:translateY(-4px)}
-  .hero-pink-strokes{transform:translateX(550px)}
-  .hero-blue-smile{transform:translateY(70px)}
-  .top nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 10px}
+  .directory-intro{top:10vw;left:5vw;gap:5px}
+  .directory-intro strong{font-size:6.1vw}
+  .directory-intro i{width:8vw;height:2px}
+  .directory-handoff{height:21vw}
+  .directory-handoff path{stroke-width:2}
+  .contact-downloads{gap:4vw;margin-top:6vw}
+  .contact-download{flex:0 1 22vw;min-height:0}
+  .contact-download strong{font-size:11px}
   .contact-method{grid-template-columns:68px minmax(0,1fr) 42px;gap:5px;padding:14px 4px}
   .contact-value{font-size:clamp(14px,4vw,18px)}
   .copy-contact{min-width:42px;min-height:42px;padding:7px 5px;font-size:10px}

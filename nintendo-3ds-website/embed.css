@@ -64,3 +64,13 @@ html.embed.pixel-embed .fallback nav a {
   background: #171717;
   color: #f7f7f5;
 }
+
+@media (max-width:1000px) {
+  html.poster-embed .disc-item { width:33vw; filter:drop-shadow(0 5px 10px rgba(28,32,40,.12)); }
+  html.poster-embed .scrollcue {
+    top:calc(var(--embed-top-space) + var(--base-vh) - 5vw);
+    padding:7px 14px; gap:8px; font-size:clamp(10px,2.5vw,13px);
+    min-height:40px; width:max-content; box-shadow:0 3px 12px rgba(30,40,55,.09);
+  }
+  html.poster-embed .cue-mouse {width:12px; height:20px; border-width:1px}
+}

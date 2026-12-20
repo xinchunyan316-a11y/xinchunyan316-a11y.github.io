@@ -62,6 +62,11 @@ const strapImage = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" 
 <g fill="#1b0e18" font-family="Arial,sans-serif" font-size="52" font-weight="900" letter-spacing="5"><text x="48" y="78">XIN CHUNYAN ✳</text><text x="635" y="78">XIN CHUNYAN ✳</text></g>
 </svg>`);
 
+// Preserve the width of the badge relative to the poster, even in portrait.
+const badgeSize = () => window.innerWidth <= 1000
+  ? 0.235 * host.clientWidth / Math.max(1, host.clientHeight)
+  : 0.36;
+
 if (host) {
   Lanyard({
     frontImage,
@@ -72,7 +77,7 @@ if (host) {
     orientation: 'portrait',
     finish: 'glossy',
     cornerRadius: 0.3,
-    size: window.innerWidth <= 700 ? 0.18 : window.innerWidth <= 1000 ? 0.27 : 0.36,
+    size: badgeSize(),
     anchor: 'right',
     strapLength: 0.48,
     strapColor: '#f45aa5',
