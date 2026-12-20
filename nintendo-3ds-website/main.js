@@ -6,13 +6,14 @@
   const canvas = document.getElementById('gl');
   const embedParams = new URLSearchParams(location.search);
   const EMBED = embedParams.has('embed');
+  const siteOrigin = location.protocol === 'file:' ? '*' : location.origin;
   let embedHeight = Math.max(1, Number(embedParams.get('vh')) || innerHeight);
   let embedPreviewWidth = Math.max(1, Number(embedParams.get('vw')) || innerWidth);
   let embedOffset = EMBED ? Math.max(0, Number(embedParams.get('pad')) || 0) : 0;
   const displayHeight = () => EMBED ? embedHeight : innerHeight;
   const portfolioViewportWidth = () => EMBED ? embedPreviewWidth : innerWidth;
   if (EMBED && parent !== window) addEventListener('message', (event) => {
-    if (event.source !== parent || event.data?.type !== 'directory-layout') return;
+    if (event.origin !== location.origin || event.source !== parent || event.data?.type !== 'directory-layout') return;
     embedHeight = Math.max(1, Number(event.data.vh) || innerHeight);
     embedPreviewWidth = Math.max(1, Number(event.data.vw) || innerWidth);
     embedOffset = Math.max(0, Number(event.data.pad) || 0);
@@ -41,6 +42,7 @@
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch (e) {
     canvas.remove(); renderer = null;
+    if (EMBED && parent !== window) parent.postMessage({ type: 'directory-unavailable' }, siteOrigin);
     if (!APP) { loaded(); document.getElementById('fallback').hidden = false; return; } // (the phone version still works without WebGL: it just runs full screen, without the device around it)
   }
   const store = {
@@ -1008,7 +1010,7 @@
     if (!S.booted) { tc.fillStyle = '#000'; tc.fillRect(0, 0, TW, TH); }
     else {
       backdrop(tc, TW, TH); tc.fillStyle = INK; font(tc, 600, 46);
-      tc.fillText('改回第一版', TW / 2, TH / 2);
+      tc.fillText('拖入光盘，查看作品', TW / 2, TH / 2);
     }
     tc.textAlign = 'left'; tc.textBaseline = 'alphabetic'; tc.globalAlpha = 1;
   }
@@ -2075,7 +2077,7 @@
   function reportDirectoryState(open) {
     if (!EMBED || parent === window || reportedOpen === open) return;
     reportedOpen = open;
-    parent.postMessage({ type: 'directory-state', open }, '*');
+    parent.postMessage({ type: 'directory-state', open }, siteOrigin);
   }
   function scrollOpen() {
     openRequestUntil = performance.now() + 1200;
@@ -2086,10 +2088,10 @@
   { const cue = document.querySelector('.scrollcue'); if (cue) cue.addEventListener('click', () => scrollOpen()); }
   if (EMBED) {
     const caption = document.querySelector('.scrollcue .cue-d');
-    if (caption) caption.textContent = 'Scroll to center, then scroll or click to open';
+    if (caption) caption.textContent = '滚动或点击打开电脑';
   }
   if (EMBED && parent !== window) addEventListener('message', (event) => {
-    if (event.source !== parent || event.data?.type !== 'directory-open' || openingFromParent) return;
+    if (event.origin !== location.origin || event.source !== parent || event.data?.type !== 'directory-open' || openingFromParent) return;
     openingFromParent = true;
     scrollOpen();
     setTimeout(() => { openingFromParent = false; }, 1400);
@@ -2108,9 +2110,9 @@
   const discInteraction = { selected: null, dragging: false, placed: false, bayVisible: false, x: 0, y: 0, proximity: 0, dock: 0, dockX: 0, dockY: 0, dropRadius: 0, dockedAt: 0 };
   const pixelPortfolioHref = (page) => EMBED && embedParams.has('pixel') ? `${page}?from=pixel` : page;
   const portfolioRoutes = {
-    gallery: { href: pixelPortfolioHref('portfolio.html'), image: 'assets/portfolio/4-1.png', label: '蚂蚁摄影' },
+    gallery: { href: pixelPortfolioHref('portfolio.html'), image: 'assets/portfolio/4-1.webp', label: '蚂蚁摄影' },
     'gallery-2': { href: pixelPortfolioHref('portfolio-2.html'), image: 'assets/portfolio-2/1-display.jpg?v=1', label: '叮咚买菜' },
-    'gallery-3': { href: pixelPortfolioHref('portfolio-3.html'), image: 'assets/portfolio-3/1.png?v=1', label: '票星球' },
+    'gallery-3': { href: pixelPortfolioHref('portfolio-3.html'), image: 'assets/portfolio-3/1.webp', label: '票星球' },
   };
   const portfolioTransition = { active: false, phase: 'idle', route: '', entryKey: '', warmup: null, startedAt: 0, artworkAt: 0, screenStartedAt: 0, zoomStartedAt: 0, alignedAt: 0, startQuad: null, freezeLidAngle: null, freezeRigPose: null, navigating: false };
   const transitionRoot = document.getElementById('portfolio-transition');
@@ -2121,9 +2123,9 @@
     warmup.pageReady = warmup.previewReady && warmup.artReady;
   };
   addEventListener('message', (event) => {
-    if (!transitionWarmup || event.data?.type !== 'portfolio-preview-ready') return;
+    if (event.origin !== location.origin || !transitionWarmup || event.data?.type !== 'portfolio-preview-ready') return;
     if (EMBED && parent !== window) {
-      if (event.source !== parent || event.data.entryKey !== transitionWarmup.entryKey) return;
+      if (event.origin !== location.origin || event.source !== parent || event.data.entryKey !== transitionWarmup.entryKey) return;
     } else if (event.source !== transitionPage.contentWindow || event.data.href !== new URL(transitionWarmup.entry.href, location.href).href) return;
     transitionWarmup.previewReady = true;
     updateWarmupReady(transitionWarmup);
@@ -2144,7 +2146,7 @@
     if (EMBED && parent !== window) {
       // The parent already preloads the full-size destination. Do not load a
       // second, invisible copy inside the computer iframe.
-      parent.postMessage({ type: 'portfolio-warmup', entryKey }, '*');
+      parent.postMessage({ type: 'portfolio-warmup', entryKey }, siteOrigin);
       return warmup;
     }
     // Keep the iframe's layout viewport identical to the eventual top-level page.
@@ -2186,7 +2188,7 @@
   function navigateToPortfolio() {
     if (portfolioTransition.navigating) return;
     portfolioTransition.navigating = true;
-    if (EMBED && parent !== window) parent.postMessage({ type: 'portfolio-navigate', entryKey: portfolioTransition.entryKey }, '*');
+    if (EMBED && parent !== window) parent.postMessage({ type: 'portfolio-navigate', entryKey: portfolioTransition.entryKey }, siteOrigin);
     else window.location.assign(portfolioTransition.route);
   }
   const discScatter = discItems.map((_, i) => ({ x: Math.cos(i * 2.4) * (110 + i % 4 * 42), y: Math.sin(i * 2.4) * (100 + i % 3 * 52) }));
@@ -2240,7 +2242,7 @@
           quad: portfolioTransition.startQuad,
           previewWidth: portfolioViewportWidth(),
           previewHeight: displayHeight(),
-        }, '*');
+        }, siteOrigin);
       }
     }
     if (EMBED && parent !== window) {
@@ -2427,6 +2429,7 @@
     return discDropLocal.x * discDropLocal.x + dz * dz <= 3.13 * 3.13 || projectedHit;
   }
   const setDiscDrag = (e, disc) => {
+    if (e.button !== 0 || !e.isPrimary || portfolioTransition.active) return;
     lastDiscActionAt = performance.now();
     if (discInteraction.placed && discInteraction.selected === disc) {
       e.preventDefault();
@@ -2445,6 +2448,7 @@
     const route = portfolioRoutes[disc.dataset.portfolioEntry];
     if (route) preparePortfolioTransition(disc.dataset.portfolioEntry);
     discInteraction.selected = disc;
+    discInteraction.pointerId = e.pointerId;
     discInteraction.dragging = true;
     disc.classList.remove('is-docked');
     discInteraction.x = e.clientX;
@@ -2459,15 +2463,16 @@
     disc.addEventListener('pointerdown', (e) => setDiscDrag(e, disc));
   });
   addEventListener('pointermove', (e) => {
-    if (!discInteraction.dragging) return;
+    if (!discInteraction.dragging || e.pointerId !== discInteraction.pointerId) return;
     discInteraction.x = e.clientX;
     discInteraction.y = e.clientY;
   }, { passive: true });
   const finishDiscDrag = (e) => {
     if (!discInteraction.dragging) return;
+    if (e.pointerId !== undefined && e.pointerId !== discInteraction.pointerId) return;
+    discInteraction.pointerId = null;
     lastDiscActionAt = performance.now();
-    const releasedNearWell = discInteraction.proximity > 0.42;
-    if (e && (e.type === 'pointerup' || e.type === 'pointercancel') && (pointerIsOverDriveWell(e) || releasedNearWell)) {
+    if (e.type === 'pointerup' && pointerIsOverDriveWell(e)) {
       discInteraction.placed = true;
       discInteraction.dockedAt = performance.now();
       // Keep the bay open for the disc's docking motion; the transition then closes it.
@@ -2489,9 +2494,13 @@
   discItems.forEach((disc) => {
     disc.addEventListener('pointerup', finishDiscDrag);
     disc.addEventListener('pointercancel', finishDiscDrag);
+    disc.addEventListener('lostpointercapture', finishDiscDrag);
   });
   addEventListener('pointerup', finishDiscDrag);
   addEventListener('pointercancel', finishDiscDrag);
+  addEventListener('blur', finishDiscDrag);
+  addEventListener('pagehide', finishDiscDrag);
+  document.addEventListener('visibilitychange', e => { if (document.hidden) finishDiscDrag(e); });
   let discReveal = 0, discTravel = 0, discExitActive = false, exitOrbitStep = 0;
   const discHover = discItems.map(() => 0);
   let wheelOrbitStep = null, orbitWheelRemainder = 0, easedOrbitStep = 0;
@@ -2518,22 +2527,23 @@
     }
   };
   if (EMBED && parent !== window) addEventListener('message', (event) => {
-    if (event.source !== parent || event.data?.type !== 'directory-up-action') return;
+    if (event.origin !== location.origin || event.source !== parent || event.data?.type !== 'directory-up-action') return;
     if (event.data.mode === 'close' || discTravel < 0.999) closeFromWheel();
     else if (event.data.mode === 'orbit') orbitFromWheel(Number(event.data.delta) || 0);
   });
   addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
     if (leftCloseWheelLocked) { e.preventDefault(); return; }
     if (discTravel > 0) lastDiscActionAt = performance.now();
     if (EMBED && parent !== window && scrollP() < 0.01 && !portfolioTransition.active && !discInteraction.dragging) {
       e.preventDefault();
-      if (!openingFromParent) parent.postMessage({ type: 'directory-wheel', delta }, '*');
+      if (!openingFromParent) parent.postMessage({ type: 'directory-wheel', delta }, siteOrigin);
       return;
     }
     if (EMBED && parent !== window && delta < 0 && !portfolioTransition.active && !discInteraction.dragging && !discInteraction.placed) {
       e.preventDefault();
-      parent.postMessage({ type: 'directory-up-wheel', delta, side: e.clientX < innerWidth * 0.5 ? 'console' : 'discs' }, '*');
+      parent.postMessage({ type: 'directory-up-wheel', delta, side: e.clientX < innerWidth * 0.5 ? 'console' : 'discs' }, siteOrigin);
       return;
     }
     if (e.clientX < innerWidth * 0.5) {
@@ -2735,7 +2745,7 @@
     frameId = requestAnimationFrame(frame);
   };
   if (EMBED && parent !== window) addEventListener('message', (event) => {
-    if (event.source !== parent || event.data?.type !== 'directory-render-state') return;
+    if (event.origin !== location.origin || event.source !== parent || event.data?.type !== 'directory-render-state') return;
     frameActive = event.data.active === true;
     if (frameActive) requestFrame();
     else if (frameId) { cancelAnimationFrame(frameId); frameId = 0; }
@@ -2987,7 +2997,7 @@
     frameId = requestAnimationFrame(frame);
   }
   requestFrame();
-  if (EMBED && parent !== window) parent.postMessage({ type: 'directory-render-ready' }, '*');
+  if (EMBED && parent !== window) parent.postMessage({ type: 'directory-render-ready' }, siteOrigin);
 
   // small hook so the page can be driven from the console / tests
   window.__handheld = { hot: () => S.hot, key, enter, goHome, goal, burst, scrollOpen, props, isRendering: () => !!frameId, debugDrive: () => ({ x: discInteraction.dockX, y: discInteraction.dockY, radius: discInteraction.dropRadius, proximity: discInteraction.proximity, dragging: discInteraction.dragging, placed: discInteraction.placed, phase: portfolioTransition.phase, pageReady: portfolioTransition.warmup?.pageReady || false }) };

@@ -1,4 +1,6 @@
 const directoryFrame = document.querySelector('.directory-frame');
+const siteOrigin = location.protocol === 'file:' ? '*' : location.origin;
+const isSiteMessage = event => event.origin === location.origin;
 if (directoryFrame) {
   const directoryUrl = new URL(directoryFrame.dataset.src, location.href);
   const directorySection = directoryFrame.parentElement;
@@ -41,10 +43,20 @@ if (directoryFrame) {
     document.documentElement.style.scrollBehavior = previous;
   };
   const portfolioTransition = createPortfolioTransition(directoryFrame);
+  let directoryDeadline;
+  const showProjectLinks = () => directorySection.classList.add('has-fallback');
   window.addEventListener('message', (event) => {
+    if (!isSiteMessage(event)) return;
     if (portfolioTransition.previewReady(event)) return;
     if (event.source !== directoryFrame.contentWindow) return;
+    if (event.data?.type === 'directory-unavailable') {
+      clearTimeout(directoryDeadline);
+      showProjectLinks();
+      return;
+    }
     if (event.data?.type === 'directory-render-ready') {
+      clearTimeout(directoryDeadline);
+      directorySection.classList.remove('has-fallback');
       directoryLoaded = true;
       lastRenderState = null;
       updateDirectoryRenderState();
@@ -90,7 +102,7 @@ if (directoryFrame) {
           type: 'directory-up-action',
           mode: returningFromContact || event.data.side === 'console' ? 'close' : 'orbit',
           delta,
-        }, '*');
+        }, siteOrigin);
       }
       return;
     }
@@ -101,7 +113,7 @@ if (directoryFrame) {
     const consoleCenter = directoryFrame.getBoundingClientRect().top + topSpace + baseHeight * 0.5;
     if (delta > 0 && consoleCenter <= viewportHeight * 0.62 && consoleCenter >= viewportHeight * 0.22) {
       setDirectoryOpen(true);
-      event.source.postMessage({ type: 'directory-open' }, '*');
+      event.source.postMessage({ type: 'directory-open' }, siteOrigin);
       return;
     }
     const travel = delta > 0 && consoleCenter > viewportHeight * 0.5
@@ -116,7 +128,7 @@ if (directoryFrame) {
     if (!directoryLoaded || document.visibilityState === 'hidden') {
       if (directoryLoaded && lastRenderState !== false) {
         lastRenderState = false;
-        directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active: false }, '*');
+        directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active: false }, siteOrigin);
       }
       return;
     }
@@ -124,7 +136,7 @@ if (directoryFrame) {
     const active = center < innerHeight * 1.45 && center > -innerHeight * 0.45;
     if (active === lastRenderState) return;
     lastRenderState = active;
-    directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active }, '*');
+    directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active }, siteOrigin);
   };
   let visibilityFrame = 0;
   const queueDirectoryRenderState = () => {
@@ -153,7 +165,7 @@ if (directoryFrame) {
       previousLayoutWidth = innerWidth;
       previousLayoutHeight = innerHeight;
       const dimensions = layoutDirectory();
-      if (directoryStarted && directoryFrame.contentWindow) directoryFrame.contentWindow.postMessage({ type: 'directory-layout', ...dimensions }, '*');
+      if (directoryStarted && directoryFrame.contentWindow) directoryFrame.contentWindow.postMessage({ type: 'directory-layout', ...dimensions }, siteOrigin);
       queueDirectoryRenderState();
     });
   }, { passive: true });
@@ -161,6 +173,7 @@ if (directoryFrame) {
   const startDirectory = () => {
     if (directoryStarted) return;
     directoryStarted = true;
+    directoryDeadline = setTimeout(showProjectLinks, 12000);
     directoryFrame.src = directoryUrl.href;
   };
   if (window.__siteLoaderFinished) startDirectory();
@@ -180,7 +193,7 @@ function createPortfolioTransition(directoryFrame) {
   const duration = 1050;
   const hold = 220;
 
-  const routeFor = (entryKey) => routes[entryKey]
+  const routeFor = (entryKey) => Object.hasOwn(routes, entryKey)
     ? new URL(`nintendo-3ds-website/${routes[entryKey]}`, location.href)
     : null;
   const navigate = () => {
@@ -200,6 +213,19 @@ function createPortfolioTransition(directoryFrame) {
     addEventListener('touchmove', preventScroll, { passive: false, capture: true });
     addEventListener('keydown', preventScrollKeys, { capture: true });
   };
+  // A cached page can return with the zoom overlay and input locks still active.
+  addEventListener('pageshow', (event) => {
+    if (!event.persisted || state.phase === 'idle') return;
+    removeEventListener('wheel', preventScroll, true);
+    removeEventListener('touchmove', preventScroll, true);
+    removeEventListener('keydown', preventScrollKeys, true);
+    directoryFrame.parentElement.classList.remove('is-transitioning', 'is-open');
+    directoryFrame.classList.remove('is-transitioning');
+    directoryFrame.style.removeProperty('transform');
+    directoryFrame.style.removeProperty('visibility');
+    state.root?.remove();
+    Object.assign(state, { entryKey: '', root: null, page: null, ready: false, phase: 'idle' });
+  });
   const prepare = (entryKey) => {
     const route = routeFor(entryKey);
     if (!route || state.phase !== 'idle') return;
@@ -226,7 +252,7 @@ function createPortfolioTransition(directoryFrame) {
     if (event.data?.type !== 'portfolio-preview-ready') return true;
     if (event.data.href === state.page.src) {
       state.ready = true;
-      directoryFrame.contentWindow?.postMessage({ type: 'portfolio-preview-ready', entryKey: state.entryKey }, '*');
+      directoryFrame.contentWindow?.postMessage({ type: 'portfolio-preview-ready', entryKey: state.entryKey }, siteOrigin);
     }
     return true;
   };
@@ -242,6 +268,7 @@ function createPortfolioTransition(directoryFrame) {
     requestAnimationFrame(tick);
   };
   const tick = (now) => {
+    if (state.phase === 'idle') return;
     if (state.phase === 'screen') {
       if (now - state.screenAt > 7000) return navigate();
       if (state.ready && now - state.screenAt >= hold) {

@@ -91,10 +91,5 @@ if (host) {
     if (host.dataset.lanyardTextures === 'ready') showArtwork();
     else host.addEventListener('lanyard-textures-ready', showArtwork, { once: true });
   }
-  else {
-    const fallback = host.querySelector('.lanyard-fallback');
-    const followCover = () => { fallback.style.translate = `0 ${document.getElementById('home').getBoundingClientRect().top}px`; };
-    window.addEventListener('scroll', followCover, { passive: true });
-    followCover();
-  }
+  else host.classList.add('is-fallback');
 }

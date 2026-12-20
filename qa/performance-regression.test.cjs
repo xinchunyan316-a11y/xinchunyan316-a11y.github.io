@@ -32,7 +32,7 @@ test('the long Dingdong gallery image uses a screen-sized source', () => {
 
 test('the first Dingdong gallery image is quick to download', () => {
   const html = fs.readFileSync(path.join(root, 'nintendo-3ds-website/portfolio-2.html'), 'utf8');
-  const image = html.match(/<img[^>]+alt="作品图片 1"[^>]*>/)?.[0];
+  const image = html.match(/<img[^>]+fetchpriority="high"[^>]*>/)?.[0];
   assert.ok(image, 'the first image must remain available');
   const source = image.match(/src="([^"]+)"/)?.[1].split('?')[0];
   assert.ok(source && bytes(`nintendo-3ds-website/${source}`) < 2_000_000);

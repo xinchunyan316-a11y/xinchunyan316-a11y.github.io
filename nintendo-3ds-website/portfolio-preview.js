@@ -14,7 +14,7 @@
     }));
     // A hidden iframe may suspend animation frames, so readiness must not depend on them.
     document.documentElement.getBoundingClientRect();
-    window.parent.postMessage({ type: 'portfolio-preview-ready', href: location.href }, '*');
+    window.parent.postMessage({ type: 'portfolio-preview-ready', href: location.href }, location.protocol === 'file:' ? '*' : location.origin);
   };
   ready();
 })();

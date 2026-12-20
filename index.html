@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=responsive1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf9f6"><meta name="description" content="信春燕的个人网站，UI设计师作品集。"><title>信春燕 — 个人网站</title><link rel="stylesheet" href="styles.css?v=stable2">
 </head>
 <body>
 <div id="site-loader" role="status" aria-label="网站加载中"><div class="site-loader-frame"><div class="site-loader-screen"><span class="site-loader-percent" aria-hidden="true">000%</span><span class="site-loader-flash" aria-hidden="true"></span></div></div></div>
@@ -95,7 +95,9 @@
     updateProgress();
     const image = document.querySelector('.lanyard-fallback-card img');
     if (!image?.decode) { portraitReady = true; updateProgress(); return; }
-    image.decode().catch(() => {}).then(() => { portraitReady = true; updateProgress(); });
+    const done = () => { portraitReady = true; updateProgress(); };
+    const timer = setTimeout(done, 10000);
+    image.decode().catch(() => {}).then(() => { clearTimeout(timer); done(); });
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', readyForPortrait, { once: true });
   else readyForPortrait();
@@ -127,7 +129,12 @@
 <section class="console-directory" id="directory" aria-label="可交互主机目录">
   <div class="directory-handoff" aria-hidden="true"><svg viewBox="0 0 1200 170" preserveAspectRatio="none"><path class="directory-handoff-line" pathLength="1" d="M600 -8 C620 42 538 42 484 67 S438 98 389 126"/><path class="directory-handoff-arrow" d="M418 113 389 126 398 98"/></svg></div>
   <div class="directory-intro" aria-hidden="true"><strong><b style="--glyph-order:0">作</b><b style="--glyph-order:1">品</b><b style="--glyph-order:2">目</b><b style="--glyph-order:3">录</b></strong><i></i></div>
-  <iframe class="directory-frame" data-src="nintendo-3ds-website/index.html?embed=1&amp;v=loading4" title="信春燕的可交互主机目录" loading="eager" allow="fullscreen"></iframe>
+  <nav class="project-links" aria-label="直接查看作品">
+    <a href="nintendo-3ds-website/portfolio.html?from=site">蚂蚁摄影</a>
+    <a href="nintendo-3ds-website/portfolio-2.html?from=site">叮咚买菜</a>
+    <a href="nintendo-3ds-website/portfolio-3.html?from=site">票星球</a>
+  </nav>
+  <iframe class="directory-frame" data-src="nintendo-3ds-website/index.html?embed=1&amp;v=directory5" title="信春燕的可交互主机目录" loading="eager" allow="fullscreen"></iframe>
 </section>
 
 <section class="contact section" id="contact">
@@ -148,19 +155,29 @@
   </div>
   <div class="contact-bottom"><a href="#home">回到顶部 ↑</a></div>
 </section>
-</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=responsive1"></script><script src="delight.js?v=directory21"></script><script>
+</main><footer><span>© 2026 信春燕</span><span>DESIGNED WITH CURIOSITY ✳</span><span>MADE FOR GOOD FEELINGS</span></footer><script src="app.js?v=stable2"></script><script src="delight.js?v=directory21"></script><script>
 (() => {
   const host = document.getElementById('hero-lanyard');
-  const source = 'lanyard.bundle.js?v=17';
-  host.addEventListener('lanyard-textures-ready', () => window.__siteLoading.cardReady(), { once: true });
+  const source = 'lanyard.bundle.js?v=18';
+  const interactiveLabel = host.getAttribute('aria-label');
+  host.addEventListener('lanyard-textures-ready', () => {
+    clearTimeout(deadline);
+    host.classList.remove('is-fallback');
+    host.setAttribute('aria-label', interactiveLabel);
+    window.__siteLoading.cardReady();
+  }, { once: true });
   const fallback = () => {
+    clearTimeout(deadline);
     host.classList.add('is-fallback');
+    host.setAttribute('aria-label', '信春燕的设计师吊牌');
+    window.__siteLoading.bundleReady();
     window.__siteLoading.cardReady();
   };
+  // Let the cover open with static artwork even if the network stops sending data.
+  const deadline = setTimeout(fallback, 10000);
   const scriptLoaded = () => {
     window.__siteLoading.bundleReady();
     if (!host.querySelector('canvas')) fallback();
-    else setTimeout(() => { if (!host.classList.contains('is-ready')) fallback(); }, 6000);
   };
   const loadLanyard = async () => {
     let scriptUrl = source;

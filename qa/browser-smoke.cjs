@@ -26,7 +26,8 @@ async function main() {
     if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     fs.stat(file, (error, stat) => {
       if (error || !stat.isFile()) { res.writeHead(404).end(); return; }
-      res.writeHead(200, { 'Content-Type': `${mime[path.extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': path.extname(file) === '.pdf' ? 'application/pdf' : `${mime[path.extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' });
+      if (req.method === 'HEAD') { res.end(); return; }
       fs.createReadStream(file).pipe(res);
     });
   });
@@ -82,6 +83,48 @@ async function main() {
       throw new Error(`Timed out: ${expression}`);
     };
     await call('Runtime.enable');
+    if (process.env.SMOKE_AUDIT === '1') {
+      await call('Page.enable');
+      await call('Page.addScriptToEvaluateOnNewDocument', { source: `
+        if (window !== window.top) {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+            return kind.includes('webgl') ? null : original.call(this, kind, ...args);
+          };
+        }
+      ` });
+      await call('Page.reload', { ignoreCache: true });
+      await until('window.__siteLoaderFinished && document.querySelector("#directory.has-fallback")', 32000);
+      const projects = await evaluate(`[...document.querySelectorAll('.project-links a')].filter(a =>
+        a.offsetWidth && getComputedStyle(a.parentElement).opacity === '1').map(a => a.pathname.split('/').pop())`);
+      assert.deepEqual(projects, ['portfolio.html','portfolio-2.html','portfolio-3.html']);
+      for (const i of [0,1]) {
+        await evaluate(`document.querySelectorAll('.copy-contact')[${i}].click()`);
+        await until(`['已复制','已选中'].includes(document.querySelectorAll('.copy-contact')[${i}].textContent)`, 2000);
+      }
+      const pdfs = await evaluate(`Promise.all([...document.querySelectorAll('.contact-download[download]')].map(async a => {
+        const res = await fetch(a.href, {method:'HEAD'});
+        return res.ok && res.headers.get('content-type')?.includes('pdf') && a.pathname.split('/').pop();
+      }))`);
+      assert.deepEqual(pdfs, ['portfolio.pdf','resume.pdf']);
+      console.log('PASS: direct projects without WebGL, copy feedback and both PDF links');
+      return;
+    }
+    if (process.env.SMOKE_STALLED === '1') {
+      await call('Page.enable');
+      await call('Page.addScriptToEvaluateOnNewDocument', { source: `
+        const originalFetch = window.fetch;
+        window.fetch = (url, ...args) => String(url).includes('lanyard.bundle')
+          ? new Promise(() => {}) : originalFetch(url, ...args);
+      ` });
+      await call('Page.reload', { ignoreCache: true });
+      await until('window.__siteLoaderFinished && document.querySelector("#hero-lanyard").classList.contains("is-fallback")', 14500);
+      await evaluate('scrollTo({top:innerHeight,behavior:"instant"})');
+      await wait(300);
+      assert.ok(await evaluate('document.querySelector(".lanyard-fallback-card").getBoundingClientRect().bottom <= 0'), 'fallback must leave with the cover');
+      console.log('PASS: stalled badge does not block the page');
+      return;
+    }
     if (process.env.SMOKE_RESPONSIVE) {
       const [width, height] = process.env.SMOKE_RESPONSIVE.split('x').map(Number);
       assert.ok(width > 0 && height > 0, 'SMOKE_RESPONSIVE must be WIDTHxHEIGHT');
@@ -190,7 +233,7 @@ async function main() {
     assert.ok(await evaluate('document.querySelector(".directory-frame").contentWindow.scrollY > 0'), 'late page load must not reset an opened computer');
     const screenshot = await call('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(__dirname, 'directory-integrated-after.png'), Buffer.from(screenshot.data, 'base64'));
-    if (process.env.SMOKE_REAL_DISC === '1') {
+    if (process.env.SMOKE_REAL_DISC === '1' || process.env.SMOKE_CANCEL_DISC === '1') {
       const discPoint = await evaluate('(() => {const f=document.querySelector(".directory-frame"),d=f.contentDocument.querySelector(".disc-item[data-portfolio-entry=\'gallery-2\']"),r=d.getBoundingClientRect(),fr=f.getBoundingClientRect();return {x:fr.left+r.left+r.width/2,y:fr.top+r.top+r.height/2,frameTop:fr.top}})()');
       console.log('Real disc start', discPoint);
       await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: discPoint.x, y: discPoint.y });
@@ -207,6 +250,13 @@ async function main() {
       await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: drive.x, y: drive.y, button: 'left', buttons: 1 });
       await wait(160);
       console.log('Drive before release', await driveState());
+      if (process.env.SMOKE_CANCEL_DISC === '1') {
+        await evaluate('(() => {const w=document.querySelector(".directory-frame").contentWindow;w.dispatchEvent(new w.PointerEvent("pointercancel",{pointerId:1}))})()');
+        const canceled = await driveState();
+        assert.ok(!canceled.dragging && !canceled.placed && canceled.phase === 'idle', 'canceling over the drive must release without inserting');
+        console.log('PASS: canceled disc drag');
+        return;
+      }
       const insertedAt = Date.now();
       await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: drive.x, y: drive.y, button: 'left', clickCount: 1 });
       console.log('Drive after release', await driveState());
@@ -219,6 +269,13 @@ async function main() {
       fs.writeFileSync(path.join(__dirname, 'portfolio-artwork-phase.png'), Buffer.from(artworkShot.data, 'base64'));
       await until('location.pathname.endsWith("/portfolio-2.html")', 8000);
       console.log('Real disc to project', Date.now() - insertedAt, 'ms');
+      await until('document.querySelector(".gallery-kicker")?.textContent === "叮咚买菜"', 8000);
+      assert.ok(await evaluate('document.title.includes("叮咚买菜")'));
+      const history = await call('Page.getNavigationHistory');
+      await call('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
+      await until('window.__siteLoaderFinished && !!document.querySelector(".directory-frame")?.contentWindow?.__handheld', 30000);
+      assert.ok(await evaluate('!document.querySelector(".is-transitioning,.site-portfolio-transition.is-active") && dispatchEvent(new WheelEvent("wheel",{cancelable:true}))'), 'browser back must restore scrolling and remove the zoom');
+      console.log('PASS: real navigation and browser back');
       return;
     }
     await until('document.querySelector("#hero-lanyard").classList.contains("is-ready")', 20000);
@@ -229,7 +286,7 @@ async function main() {
     const homeUrl = await evaluate('location.href');
     const projectUrl = new URL('nintendo-3ds-website/portfolio-2.html?from=site', homeUrl).href;
     await call('Page.navigate', { url: projectUrl });
-    await until('document.querySelector(".back-link")?.href.endsWith("#directory")', 25000);
+    await until('document.querySelector(".back-link")?.href.endsWith("#home")', 25000);
     const returnUrl = await evaluate('document.querySelector(".back-link").href');
     console.log('Project return link', returnUrl);
     await call('Page.navigate', { url: returnUrl });
@@ -281,7 +338,7 @@ async function main() {
     await evaluate('window.scrollTo({top:document.querySelector("#directory").offsetTop + 450,behavior:"instant"})');
     await wait(500);
     await call('Page.navigate', { url: projectUrl });
-    await until('document.querySelector(".back-link")?.href.endsWith("#directory")', 25000);
+    await until('document.querySelector(".back-link")?.href.endsWith("#home")', 25000);
     const history = await call('Page.getNavigationHistory');
     await call('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
     await wait(1000);

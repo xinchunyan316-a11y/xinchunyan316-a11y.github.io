@@ -25,6 +25,16 @@ replace('const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;', "cons
 replace('const anchorY = viewHeight / 2 + 0.2;', "anchorBaseY = viewHeight / 2 + 0.2;\n      worldPerPixel = viewHeight / view.height;\n      const anchorY = anchorBaseY - document.getElementById('home').getBoundingClientRect().top * worldPerPixel;");
 replace('configureSimulation(sim, layout, anchorY - hangTop);', 'configureSimulation(sim, layout, anchorBaseY - hangTop);\n      naturalRest = sim.rest;');
 replace('const containerRef = useRef(null);', 'const containerRef = useRef(host);');
+// Keep the photo and card body distinguishable on mobile depth buffers.
+replace('camera.lookAt(0, 0, 0);', `camera.near = camera.position.z * 0.35;
+      camera.far = camera.position.z * 3;
+      camera.lookAt(0, 0, 0);`);
+replace('const resize = () => {', `const resize = () => {
+      const size = window.innerWidth <= 700 ? 0.18 : window.innerWidth <= 1000 ? 0.27 : 0.36;
+      if (settingsRef.current.size !== size) {
+        settingsRef.current.size = size;
+        if (!sim.grab && !returning) placed = false;
+      }`);
 replace('container.appendChild(canvas);', `container.appendChild(canvas);
     canvas.style.pointerEvents = 'none';
     const hitTarget = document.createElement('div');
@@ -199,6 +209,9 @@ replace("document.addEventListener('visibilitychange', onVisibility);", `documen
       render();
     };
     window.addEventListener('lanyard-drop-complete', onDropComplete);`);
+replace('applyRef.current = apply;\n    resize();', `applyRef.current = apply;
+    resize();
+    refreshVisibility();`);
 replace("document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('scroll', onScroll);", "document.removeEventListener('visibilitychange', onVisibility);\n      window.removeEventListener('pagehide', onPageHide);\n      window.removeEventListener('pageshow', onPageShow);\n      window.removeEventListener('lanyard-drop-complete', onDropComplete);\n      window.removeEventListener('scroll', onScroll);");
 replace('alive = false;\n      cancelAnimationFrame(raf);', "alive = false;\n      if (returning) document.documentElement.style.scrollBehavior = returning.scrollBehavior;\n      cancelAnimationFrame(raf);");
 replace('const render = () => {', `const hitCorner = new THREE.Vector3();

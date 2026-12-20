@@ -93,6 +93,12 @@ body{background-attachment:scroll}
 .lanyard-fallback-card small{display:flex;justify-content:space-between;gap:3px;font:700 7px Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}.lanyard-fallback-card small b{color:#f693c0;font-weight:500}.lanyard-fallback-card img{display:block;width:100%;aspect-ratio:1.18;object-fit:cover;object-position:center 43%;border:1px solid #f35aa3;border-radius:7px}.lanyard-fallback-card strong{font:900 clamp(16px,1.8vw,26px) 'Microsoft YaHei',sans-serif;line-height:1;white-space:nowrap;text-shadow:3px 3px #ed2f88}.lanyard-fallback-card dl{margin:1px 0 0;font:6px 'Microsoft YaHei',sans-serif}.lanyard-fallback-card dl div{display:flex;justify-content:space-between;gap:2px;padding:3px 0 2px;border-top:1px solid #8a536f}.lanyard-fallback-card dt{color:#f6b1d1}.lanyard-fallback-card dd{margin:0;text-align:right}
 .hero-lanyard.is-ready .lanyard-fallback{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s ease}
 .hero-lanyard.is-fallback canvas,.hero-lanyard.is-fallback .lanyard-hit-target{display:none}
+.hero-lanyard.is-fallback{position:absolute}
+.project-links{position:absolute;z-index:4;top:46%;left:50%;transform:translate(-50%,-50%);display:flex;justify-content:center;flex-wrap:wrap;gap:12px;width:90%;pointer-events:none;opacity:0}
+.project-links:focus-within,.console-directory.has-fallback .project-links{opacity:1;pointer-events:auto}
+.project-links a{background:#fff;color:#171717;border:2px solid #171717;border-radius:32px;padding:12px 18px;font-weight:700;box-shadow:3px 4px #ef4aa5}
+.project-links a:focus-visible{outline:3px solid #079dd8;outline-offset:5px}
+.console-directory.has-fallback .directory-frame{visibility:hidden}
 .hero-lanyard.is-fallback .lanyard-fallback{opacity:1;visibility:visible}
 .hero-lanyard.is-awaiting-drop{transform:translate3d(0,-110vh,0)}
 .hero-lanyard.is-awaiting-drop .lanyard-hit-target{pointer-events:none}
