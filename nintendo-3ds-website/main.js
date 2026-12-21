@@ -38,6 +38,14 @@
   // Phones do not get the 3D console. They get what runs on it, full screen: the startup animation, the icon menu, and pages
   // you tap into, all as ordinary page elements (real text, native scrolling). ?3d on the address forces the console instead.
   const APP = phone.matches && !/[?&]3d\b/.test(location.search);
+  // Notify the parent if a mobile browser reclaims the graphics context.
+  let painted = false;
+  if (EMBED && parent !== window) {
+    canvas.addEventListener('webglcontextlost', () => {
+      painted = false;
+      parent.postMessage({type:'directory-unavailable'},siteOrigin);
+    });
+  }
   let renderer;
   try {
     if (!window.THREE) throw new Error('three.js failed to load');
@@ -2997,6 +3005,10 @@
       if (u.press > 0.001) { u.press *= Math.exp(-dt * 12); b.position.y = u.y0 - 0.09 * u.press; }
     }
     renderer.render(scene, camera);
+    if (!painted && EMBED && parent !== window && !renderer.getContext().isContextLost()) {
+      painted = true;
+      parent.postMessage({type:'directory-painted'},siteOrigin);
+    }
     frameId = requestAnimationFrame(frame);
   }
   requestFrame();

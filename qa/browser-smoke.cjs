@@ -83,6 +83,93 @@ async function main() {
       throw new Error(`Timed out: ${expression}`);
     };
     await call('Runtime.enable');
+    if (process.env.EXPORT_DIRECTORY === '1') {
+      // Export the site's own console model for browsers without WebGL.
+      await call('Page.enable');
+      await call('Emulation.setDeviceMetricsOverride', {width:1200,height:936,deviceScaleFactor:1,mobile:false});
+      await call('Page.addScriptToEvaluateOnNewDocument', {source:`
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(kind,opts) {
+          return get.call(this,kind, kind.includes('webgl') ? {...opts,preserveDrawingBuffer:true} : opts);
+        };
+      `});
+      await call('Page.navigate',{url:new URL('nintendo-3ds-website/index.html?embed=1&3d=1&layout=poster&vh=936&vw=1200&still=1',siteUrl).href});
+      await until('window.__handheld && document.readyState==="complete"');
+      for (const state of ['closed','open']) {
+        if (state === 'open') await evaluate('window.__handheld.scrollOpen()');
+        await wait(1800);
+        const data = await evaluate('document.querySelector("#gl").toDataURL("image/webp",.94)');
+        assert.ok(data.startsWith('data:image/webp;base64,'));
+        const bytes = Buffer.from(data.split(',')[1], 'base64');
+        assert.ok(bytes.length > 5000);
+        fs.writeFileSync(path.join(root,'assets','console-'+state+'.webp'),bytes);
+        console.log(state,bytes.length,await evaluate('window.__handheld.debugDrive()'));
+      }
+      return;
+    }
+
+    if (process.env.SMOKE_LITE) {
+      const test = process.env.SMOKE_LITE;
+      const width = 393, height = 756;
+      await call('Page.enable');
+      await call('Emulation.setDeviceMetricsOverride', { width,height,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:height });
+      await call('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:5});
+      if (test === 'blocked') {
+        await call('Network.enable');
+        await call('Network.setBlockedURLs',{urls:['*/nintendo-3ds-website/main.js*']});
+      } else {
+        await call('Page.addScriptToEvaluateOnNewDocument', { source: `
+          const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(kind,...args) {
+            return kind.includes('webgl') ? null : get.call(this,kind,...args);
+          };
+        `});
+      }
+      await call('Page.reload', {ignoreCache:true});
+      await until('window.__siteLoaderFinished && document.querySelector("#directory.has-fallback .lite-toggle")',25000);
+      await evaluate('document.querySelector("#directory").scrollIntoView({behavior:"instant"})');
+      await until('[...document.querySelectorAll(".directory-lite img")].every(i=>i.naturalWidth>0)');
+      await wait(1250);
+      const snapshot = async name => {
+        const shot = await call('Page.captureScreenshot',{format:'png'});
+        fs.writeFileSync(path.join(__dirname,'lite-'+name+'.png'),Buffer.from(shot.data,'base64'));
+      };
+      const center = selector=>evaluate(`(()=>{const r=document.querySelector("${selector}").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+      const touch = (type,point)=>call('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
+      const tap = async selector=>{await touch('touchStart',await center(selector));await touch('touchEnd');};
+      await snapshot('closed');
+      await tap('.lite-toggle');
+      await until('document.querySelector("#directory.is-open")',3000);
+      await wait(1100);
+      await snapshot('open');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-links")).opacity'),'0');
+      const entries = await evaluate('[...document.querySelectorAll(".lite-disc")].map(a=>a.pathname.split("/").pop())');
+      assert.deepEqual(entries,['portfolio.html','portfolio-2.html','portfolio-3.html']);
+      if (test === 'blocked') {
+        await tap('.lite-disc[data-entry=gallery]');
+      } else {
+        const start = await center('.lite-disc[data-entry=gallery-2]');
+        const target = await evaluate('(()=>{const r=document.querySelector(".lite-stage").getBoundingClientRect();return {x:r.x+r.width*.281,y:r.y+r.height*.597}})()');
+        assert.ok(start.x>width/2 && target.x<width/2);
+        await touch('touchStart',start);
+        await touch('touchMove',target);
+        await touch('touchCancel');
+        assert.ok(await evaluate('!document.querySelector(".is-held,.is-reading")'));
+        await wait(500);
+        await touch('touchStart',start);
+        for(let i=1;i<=8;i++){
+          await touch('touchMove',{x:start.x+(target.x-start.x)*i/8,y:start.y+(target.y-start.y)*i/8});
+          await wait(45);
+        }
+        await touch('touchEnd');
+      }
+      await until('document.querySelector(".directory-lite.is-reading")',2000);
+      await snapshot('loading');
+      const page = test === 'blocked' ? 'portfolio.html' : 'portfolio-2.html';
+      await until(`location.pathname.endsWith("/${page}") && document.images[0]?.naturalWidth>0`,25000);
+      console.log('PASS: fallback',test,'opened',page);
+      return;
+    }
     if (process.env.SMOKE_AUDIT === '1') {
       await call('Page.enable');
       await call('Page.addScriptToEvaluateOnNewDocument', { source: `
@@ -95,8 +182,7 @@ async function main() {
       ` });
       await call('Page.reload', { ignoreCache: true });
       await until('window.__siteLoaderFinished && document.querySelector("#directory.has-fallback")', 32000);
-      const projects = await evaluate(`[...document.querySelectorAll('.project-links a')].filter(a =>
-        a.offsetWidth && getComputedStyle(a.parentElement).opacity === '1').map(a => a.pathname.split('/').pop())`);
+      const projects = await evaluate(`[...document.querySelectorAll('.directory-lite .lite-disc')].map(a => a.pathname.split('/').pop())`);
       assert.deepEqual(projects, ['portfolio.html','portfolio-2.html','portfolio-3.html']);
       for (const i of [0,1]) {
         await evaluate(`document.querySelectorAll('.copy-contact')[${i}].click()`);

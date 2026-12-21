@@ -51,25 +51,43 @@ if (directoryFrame) {
     document.documentElement.style.scrollBehavior = previous;
   };
   const portfolioTransition = createPortfolioTransition(directoryFrame);
-  let directoryDeadline;
-  const showProjectLinks = () => directorySection.classList.add('has-fallback');
+  let directoryDeadline, lite;
+  const showLiteDirectory = () => {
+    if (!lite) lite = createLiteDirectory(directorySection, setDirectoryOpen, portfolioTransition);
+    if (directorySection.classList.contains('has-fallback')) return;
+    directorySection.classList.add('has-fallback');
+    directoryFrame.tabIndex = -1;
+    directoryFrame.setAttribute('aria-hidden','true');
+    lite.show();
+  };
   window.addEventListener('message', (event) => {
     if (!isSiteMessage(event)) return;
     if (portfolioTransition.previewReady(event)) return;
     if (event.source !== directoryFrame.contentWindow) return;
     if (event.data?.type === 'directory-unavailable') {
       clearTimeout(directoryDeadline);
-      showProjectLinks();
+      showLiteDirectory();
+      return;
+    }
+    if (event.data?.type === 'directory-painted') {
+      clearTimeout(directoryDeadline);
+      if (lite?.inUse) {
+        event.source.postMessage({ type:'directory-render-state', active:false },siteOrigin);
+        return;
+      }
+      lite?.hide();
+      directorySection.classList.remove('has-fallback');
+      directoryFrame.removeAttribute('tabindex');
+      directoryFrame.removeAttribute('aria-hidden');
       return;
     }
     if (event.data?.type === 'directory-render-ready') {
-      clearTimeout(directoryDeadline);
-      directorySection.classList.remove('has-fallback');
       directoryLoaded = true;
       lastRenderState = null;
       updateDirectoryRenderState();
       return;
     }
+    if (lite?.inUse) return;
     if (event.data?.type === 'directory-state') {
       setDirectoryOpen(event.data.open === true);
       return;
@@ -141,7 +159,7 @@ if (directoryFrame) {
       return;
     }
     const center = directoryFrame.getBoundingClientRect().top + topSpace + baseHeight * 0.5;
-    const active = center < innerHeight * 1.45 && center > -innerHeight * 0.45;
+    const active = !lite?.inUse && center < innerHeight * 1.45 && center > -innerHeight * 0.45;
     if (active === lastRenderState) return;
     lastRenderState = active;
     directoryFrame.contentWindow.postMessage({ type: 'directory-render-state', active }, siteOrigin);
@@ -181,11 +199,136 @@ if (directoryFrame) {
   const startDirectory = () => {
     if (directoryStarted) return;
     directoryStarted = true;
-    directoryDeadline = setTimeout(showProjectLinks, 12000);
+    directoryDeadline = setTimeout(showLiteDirectory, 2200);
     directoryFrame.src = directoryUrl.href;
   };
   if (window.__siteLoaderFinished) startDirectory();
   else addEventListener('site-loader-finished', startDirectory, { once: true });
+}
+
+function createLiteDirectory(section, setOpen, transition) {
+  const layer = document.createElement('div');
+  layer.className = 'directory-lite';
+  layer.hidden = true;
+  layer.innerHTML = `
+    <div class="lite-stage">
+      <img class="lite-console lite-closed" src="assets/console-closed.webp" alt="">
+      <img class="lite-console lite-open" src="assets/console-open.webp" alt="">
+      <button type="button" class="lite-toggle"><span>轻触打开电脑</span></button>
+      <div class="lite-screen" aria-hidden="true"></div>
+    </div>`;
+  const stage = layer.querySelector('.lite-stage');
+  const toggle = layer.querySelector('.lite-toggle');
+  section.append(layer);
+  let held = null;
+  let reading = false;
+  let used = false;
+  const open = () => section.classList.contains('is-open');
+  const change = value => {
+    setOpen(value);
+    toggle.setAttribute('aria-expanded', String(value));
+    toggle.setAttribute('aria-label', value ? '合上电脑' : '打开电脑');
+  };
+  toggle.addEventListener('click', () => {
+    if (reading) return;
+    used = true;
+    change(!open());
+  });
+  layer.addEventListener('wheel', event => {
+    if (reading || held || event.ctrlKey || !event.deltaY) return;
+    const rect = stage.getBoundingClientRect();
+    const center = rect.top + rect.height / 2;
+    if (center < innerHeight * .25 || center > innerHeight * .67) return;
+    if ((event.deltaY > 0) === open()) return;
+    event.preventDefault();
+    used = true;
+    change(!open());
+  }, {passive:false});
+
+  // Screen corners and the tray center use the original 1200 x 936 render.
+  const drive = () => {
+    const r = stage.getBoundingClientRect();
+    return {x:r.left + r.width * 338/1200, y:r.top + r.height * 559/936, radius:Math.max(30, r.width * .09)};
+  };
+  const screen = () => {
+    const r = stage.getBoundingClientRect(), frame = layer.getBoundingClientRect();
+    return [[179,283],[486,283],[492,447],[199,447]].map(([x,y]) => ({
+      x:r.left - frame.left + x*r.width/1200, y:r.top - frame.top + y*r.height/936
+    }));
+  };
+  const offset = (disc, dx, dy) => {
+    disc.style.setProperty('--dx', dx + 'px');
+    disc.style.setProperty('--dy', dy + 'px');
+  };
+  const select = disc => {
+    if (!open() || reading) return;
+    reading = true;
+    used = true;
+    const target = drive();
+    offset(disc, target.x - stage.getBoundingClientRect().left - disc.offsetLeft - disc.offsetWidth / 2,
+      target.y - stage.getBoundingClientRect().top - disc.offsetTop - disc.offsetHeight / 2);
+    disc.classList.add('is-inserted');
+    layer.classList.add('is-reading');
+    transition.screenReady({entryKey:disc.dataset.entry, quad:screen()}, layer, screen);
+  };
+  const cancel = () => {
+    if (!held) return;
+    held.disc.classList.remove('is-held');
+    held = null;
+  };
+  section.querySelectorAll('.project-links a').forEach((link, index) => {
+    const disc = link.cloneNode(false);
+    disc.className = 'lite-disc';
+    disc.draggable = false;
+    disc.dataset.entry = ['gallery', 'gallery-2', 'gallery-3'][index];
+    const image = new Image();
+    image.alt = link.textContent;
+    image.src = 'nintendo-3ds-website/assets/disc-art-0' + (index + 1) + '.webp';
+    disc.append(image);
+    stage.append(disc);
+    disc.addEventListener('pointerdown', e => {
+      if (reading || held || !e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      held = {disc,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+      disc.setPointerCapture(e.pointerId);
+    });
+    disc.addEventListener('pointermove', e => {
+      if (!held || held.id !== e.pointerId) return;
+      const dx = e.clientX - held.x, dy = e.clientY - held.y;
+      if (!held.moved && Math.hypot(dx,dy) < 6) return;
+      held.moved = true;
+      offset(disc,dx,dy);
+      disc.classList.add('is-held');
+    });
+    disc.addEventListener('pointerup', e => {
+      if (!held || held.id !== e.pointerId) return;
+      const d = drive();
+      const insert = !held.moved || Math.hypot(e.clientX - d.x,e.clientY - d.y) <= d.radius;
+      cancel();
+      if (insert) select(disc);
+    });
+    for (const type of ['lostpointercapture','pointercancel']) {
+      disc.addEventListener(type, e => { if (held && held.id === e.pointerId) cancel(); });
+    }
+    disc.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      if (!e.detail) select(disc);
+    });
+  });
+  addEventListener('blur', cancel);
+  addEventListener('pagehide', cancel);
+  addEventListener('pageshow', e => {
+    if (!e.persisted || !reading) return;
+    layer.classList.remove('is-reading');
+    layer.querySelector('.is-inserted')?.classList.remove('is-inserted');
+    reading = false;
+    change(false);
+  });
+  return {
+    show() { layer.hidden = false; change(open()); },
+    get inUse() { return used || !!held || layer.contains(document.activeElement); },
+    hide() { layer.hidden = true; }
+  };
 }
 
 function createPortfolioTransition(directoryFrame) {
@@ -201,7 +344,7 @@ function createPortfolioTransition(directoryFrame) {
   const duration = 1050;
   const hold = 220;
 
-  const routeFor = (entryKey) => Object.hasOwn(routes, entryKey)
+  const routeFor = (entryKey) => Object.prototype.hasOwnProperty.call(routes, entryKey)
     ? new URL(`nintendo-3ds-website/${routes[entryKey]}`, location.href)
     : null;
   const navigate = () => {
@@ -228,9 +371,9 @@ function createPortfolioTransition(directoryFrame) {
     removeEventListener('touchmove', preventScroll, true);
     removeEventListener('keydown', preventScrollKeys, true);
     directoryFrame.parentElement.classList.remove('is-transitioning', 'is-open');
-    directoryFrame.classList.remove('is-transitioning');
-    directoryFrame.style.removeProperty('transform');
-    directoryFrame.style.removeProperty('visibility');
+    state.surface.classList.remove('is-transitioning');
+    state.surface.style.removeProperty('transform');
+    state.surface.style.removeProperty('visibility');
     state.root?.remove();
     Object.assign(state, { entryKey: '', root: null, page: null, ready: false, phase: 'idle' });
   });
@@ -264,11 +407,13 @@ function createPortfolioTransition(directoryFrame) {
     }
     return true;
   };
-  const screenReady = (data) => {
+  const screenReady = (data, surface = directoryFrame, measure = null) => {
     if (!routeFor(data.entryKey) || state.phase !== 'idle') return;
     const quad = data.quad;
     if (!Array.isArray(quad) || quad.length !== 4 || !quad.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) return;
     prepare(data.entryKey);
+    state.surface = surface;
+    state.measure = measure;
     state.sourceQuad = quad.map(({ x, y }) => ({ x, y }));
     state.screenAt = performance.now();
     state.phase = 'screen';
@@ -279,13 +424,14 @@ function createPortfolioTransition(directoryFrame) {
     if (state.phase === 'idle') return;
     if (state.phase === 'screen') {
       if (now - state.screenAt > 7000) return navigate();
-      if (state.ready && now - state.screenAt >= hold) {
-        const rect = directoryFrame.getBoundingClientRect();
+      if (state.ready && now - state.screenAt >= (state.measure ? 650 : hold)) {
+        if (state.measure) state.sourceQuad = state.measure();
+        const rect = state.surface.getBoundingClientRect();
         state.frameRect = { left: rect.left, top: rect.top };
         state.zoomAt = now;
         state.phase = 'zoom';
         directoryFrame.parentElement.classList.add('is-transitioning');
-        directoryFrame.classList.add('is-transitioning');
+        state.surface.classList.add('is-transitioning');
         state.root.classList.add('is-active');
       }
     }
@@ -307,9 +453,9 @@ function createPortfolioTransition(directoryFrame) {
       const frameMatrix = perspectiveMatrix(width, height, frameTarget, state.sourceQuad);
       if (!pageMatrix || !frameMatrix) return navigate();
       state.root.style.transform = progress < 1 ? pageMatrix : 'none';
-      directoryFrame.style.transform = progress === 0 ? 'none' : frameMatrix;
+      state.surface.style.transform = progress === 0 ? 'none' : frameMatrix;
       if (progress >= 1) {
-        directoryFrame.style.visibility = 'hidden';
+        state.surface.style.visibility = 'hidden';
         state.phase = 'aligned';
         state.alignedAt = now;
       }

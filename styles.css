@@ -95,10 +95,39 @@ body{background-attachment:scroll}
 .hero-lanyard.is-fallback canvas,.hero-lanyard.is-fallback .lanyard-hit-target{display:none}
 .hero-lanyard.is-fallback{position:absolute}
 .project-links{position:absolute;z-index:4;top:46%;left:50%;transform:translate(-50%,-50%);display:flex;justify-content:center;flex-wrap:wrap;gap:12px;width:90%;pointer-events:none;opacity:0}
-.project-links:focus-within,.console-directory.has-fallback .project-links{opacity:1;pointer-events:auto}
+.project-links:focus-within{opacity:1;pointer-events:auto}
 .project-links a{background:#fff;color:#171717;border:2px solid #171717;border-radius:32px;padding:12px 18px;font-weight:700;box-shadow:3px 4px #ef4aa5}
 .project-links a:focus-visible{outline:3px solid #079dd8;outline-offset:5px}
-.console-directory.has-fallback .directory-frame{visibility:hidden}
+/* If WebGL is unavailable, keep the same console and three draggable discs. */
+.console-directory.has-fallback .directory-frame{opacity:0;pointer-events:none}
+.directory-lite{position:absolute;inset:0;z-index:1;transform-origin:0 0}
+.directory-lite[hidden]{display:none}
+.lite-stage{position:absolute;left:50%;top:50%;width:min(100%,115vh);aspect-ratio:1200/936;transform:translate(-50%,-50%)}
+@media(max-width:1000px){.lite-stage{width:100%}}
+.lite-console{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:transform .45s ease,opacity .3s ease}
+.lite-open{opacity:0;transform:translateX(22%) scale(.86)}
+.is-open .lite-closed{opacity:0;transform:translateX(-22%) scale(.56)}
+.is-open .lite-open{opacity:1;transform:none}
+.lite-toggle{position:absolute;left:14%;top:16%;width:72%;height:72%;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+.is-open .lite-toggle{left:8%;top:26%;width:38%;height:48%}
+.lite-toggle span{position:absolute;left:50%;top:105%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:40px;padding:7px 14px;font:600 clamp(10px,2.5vw,14px) var(--sans);color:#24252b;background:#fff;border:1px solid #ece9ec;border-radius:30px;box-shadow:0 3px 12px #1e283714}
+.lite-toggle span::before{content:"";width:10px;height:17px;border:1.5px solid #1aa3b3;border-radius:8px;background:linear-gradient(#1aa3b3,#1aa3b3) center 4px/2px 5px no-repeat}
+.is-open .lite-toggle span{display:none}
+.lite-disc{position:absolute;z-index:2;display:block;width:32%;aspect-ratio:1;left:65%;top:-18%;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none;box-shadow:0 6px 20px #3220371a;transition:opacity .32s,transform .45s ease;opacity:0;visibility:hidden;transform:translateX(90%) rotate(35deg)}
+.lite-disc[data-entry="gallery-2"]{left:50%;top:29.5%;transition-delay:.06s}
+.lite-disc[data-entry="gallery-3"]{top:77%;transition-delay:.12s}
+.lite-disc img{display:block;width:100%;height:100%;border-radius:50%;pointer-events:none}
+.is-open .lite-disc{visibility:visible;opacity:1;transform:none}
+.is-open .lite-disc.is-held{z-index:3;cursor:grabbing;transition:none;transform:translate(var(--dx),var(--dy)) scale(.76)}
+.lite-disc:focus-visible,.lite-toggle:focus-visible{outline:3px solid #079dd8;outline-offset:3px}
+.lite-screen{display:none;position:absolute;left:14.92%;top:30.23%;width:26.1%;height:17.55%;overflow:hidden;clip-path:polygon(0 0,98% 0,100% 100%,6% 100%);background:#090412}
+.lite-screen::before{content:"";position:absolute;inset:-50%;background:radial-gradient(ellipse 45% 7% at 50% 50%,#fff,#fc58c6 24%,#842df885 60%,transparent),radial-gradient(ellipse 50% 13% at 35% 55%,#ba25ff99,transparent);animation:lite-reading 1.35s ease-in-out infinite alternate}
+@keyframes lite-reading{from{transform:translate(-20%,4%) rotate(12deg)}to{transform:translate(20%,-3%) rotate(-12deg)}}
+.directory-lite.is-reading .lite-screen{display:block}
+.directory-lite.is-reading .lite-disc{opacity:0;pointer-events:none}
+.directory-lite.is-reading .lite-disc.is-inserted{opacity:1;z-index:4;transform:translate(var(--dx),var(--dy)) scale(.48,.36);transition-delay:0s}
+@media(prefers-reduced-motion:reduce){.directory-lite *{transition:none!important}.lite-screen::before{animation:none}}
+
 .hero-lanyard.is-fallback .lanyard-fallback{opacity:1;visibility:visible}
 .hero-lanyard.is-awaiting-drop{transform:translate3d(0,-110vh,0)}
 .hero-lanyard.is-awaiting-drop .lanyard-hit-target{pointer-events:none}
